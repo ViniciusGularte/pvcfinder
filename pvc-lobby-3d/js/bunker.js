@@ -529,10 +529,10 @@ function buildForestCabin(cabin, omesh, outdoor) {
 function buildRemoteConcreteBunker(omesh, outdoor) {
   const { x, z, w, d, h, doorW } = REMOTE_BUNKER;
   const wallT = .38, frontZ = z + d / 2;
-  const concrete = std({ color: 0x555b57, roughness: .96, metalness: .04 });
-  const stained = std({ color: 0x363d3a, roughness: 1 });
-  const steel = std({ color: 0x1b2625, roughness: .42, metalness: .7, emissive: 0x06100e, emissiveIntensity: .25 });
-  const trim = std({ color: 0x68736e, roughness: .34, metalness: .78 });
+  const concrete = std({ color: 0x555b57, roughness: .96, metalness: .04, side: THREE.DoubleSide });
+  const stained = std({ color: 0x363d3a, roughness: 1, side: THREE.DoubleSide });
+  const steel = std({ color: 0x1b2625, roughness: .42, metalness: .7, emissive: 0x06100e, emissiveIntensity: .25, side: THREE.DoubleSide });
+  const trim = std({ color: 0x68736e, roughness: .34, metalness: .78, side: THREE.DoubleSide });
   const walls = [];
   const solid = (geometry, material, position, options = {}) => {
     const object = omesh(geometry, material, position, options); walls.push(object); return object;
@@ -647,9 +647,10 @@ function buildRemoteConcreteBunker(omesh, outdoor) {
     },
   });
 
-  buildSkeletonRemains(omesh, outdoor, x - 7.1, z + 3.4, -.35, 1.05);
-  buildSkeletonRemains(omesh, outdoor, x + 7.5, z - 1.8, 1.1, .92);
-  buildSkeletonRemains(omesh, outdoor, x - 5.8, z - 5.8, 2.35, .82);
+  // Detailed remains stay against the side walls, leaving the central route to the clue and exit clear.
+  buildSkeletonRemains(x - 2.65, z - 1.1, .25, .96, 0);
+  buildSkeletonRemains(x + 2.65, z - .75, -1.05, .9, 1);
+  buildSkeletonRemains(x - 2.35, z + 2.0, 2.3, .76, 2);
   const ceilingLight = new THREE.PointLight(0x8fffc0, 3.8, 9, 1.8); ceilingLight.position.set(x, 2.85, z); S.scene.add(ceilingLight);
   const lamp = omesh(new THREE.BoxGeometry(1.7, .06, .18), new THREE.MeshBasicMaterial({ color: 0x8fffc0, fog: true }),
     [x, 3.18, z], { cast: false, receive: false });
@@ -661,22 +662,54 @@ function buildRemoteConcreteBunker(omesh, outdoor) {
   };
 }
 
-function buildSkeletonRemains(omesh, outdoor, x, z, yaw, scale = 1) {
-  const bones = std({ color: 0xbab39a, roughness: .94 });
-  const darkBone = std({ color: 0x807a69, roughness: 1 });
-  const remains = new THREE.Group(); remains.position.set(x, .1, z); remains.rotation.y = yaw; remains.scale.setScalar(scale); S.scene.add(remains); outdoor(remains);
+function buildSkeletonRemains(x, z, yaw, scale = 1, pose = 0) {
+  const bones = std({ color: pose === 1 ? 0xa9a58f : 0xbab39a, roughness: .94 });
+  const darkBone = std({ color: 0x4c4a40, roughness: 1 });
+  const remains = new THREE.Group(); remains.position.set(x, .08, z); remains.rotation.y = yaw; remains.scale.setScalar(scale); S.scene.add(remains);
   const boneSpecs = [];
   const bone = (length, radius, px, pz, rotation = 0) => boneSpecs.push({ length, radius, px, pz, rotation });
-  const skull = omesh(new THREE.SphereGeometry(.23, 9, 7), bones, [0, .16, .92], { parent: remains }); skull.scale.set(1, .82, .9);
+
+  // Skull, jaw, sockets, nasal cavity and individual teeth remain readable under a flashlight.
+  const skull = mesh(new THREE.SphereGeometry(.24, 12, 9), bones, [0, .18, .96], { parent: remains, cast: false }); skull.scale.set(1, .88, .92);
+  const jaw = mesh(new THREE.BoxGeometry(.31, .09, .2), bones, [0, .075, 1.01], { parent: remains, cast: false }); jaw.rotation.y = pose === 2 ? .13 : -.04;
   const eyes = new THREE.InstancedMesh(new THREE.SphereGeometry(.034, 6, 5), darkBone, 2), eyeDummy = new THREE.Object3D();
-  [-.08, .08].forEach((eyeX, index) => { eyeDummy.position.set(eyeX, .19, 1.115); eyeDummy.scale.set(1, 1, .35); eyeDummy.updateMatrix(); eyes.setMatrixAt(index, eyeDummy.matrix); });
-  eyes.instanceMatrix.needsUpdate = true; eyes.castShadow = false; eyes.userData.outdoor = true; remains.add(eyes);
-  bone(.75, .045, 0, .38, 0);
-  for (let i = 0; i < 4; i++) bone(.56 - i * .055, .027, 0, .55 - i * .14, Math.PI / 2);
-  bone(.75, .04, -.45, .42, -.35); bone(.72, .035, -.72, .08, -.8);
-  bone(.75, .04, .45, .42, .35); bone(.72, .035, .72, .08, .8);
-  bone(.9, .05, -.23, -.38, -.12); bone(.92, .043, -.3, -1.2, .05);
-  bone(.9, .05, .23, -.38, .12); bone(.92, .043, .3, -1.2, -.05);
+  [-.082, .082].forEach((eyeX, index) => { eyeDummy.position.set(eyeX, .2, 1.18); eyeDummy.scale.set(1.12, 1, .32); eyeDummy.updateMatrix(); eyes.setMatrixAt(index, eyeDummy.matrix); });
+  eyes.instanceMatrix.needsUpdate = true; eyes.castShadow = false; remains.add(eyes);
+  const nose = mesh(new THREE.ConeGeometry(.035, .07, 3), darkBone, [0, .145, 1.185], { parent: remains, cast: false }); nose.rotation.x = Math.PI / 2;
+  const teeth = new THREE.InstancedMesh(new THREE.BoxGeometry(.035, .035, .025), bones, 6), toothDummy = new THREE.Object3D();
+  for (let i = 0; i < 6; i++) { toothDummy.position.set(-.09 + i * .036, .105, 1.117); toothDummy.updateMatrix(); teeth.setMatrixAt(i, toothDummy.matrix); }
+  teeth.instanceMatrix.needsUpdate = true; teeth.castShadow = false; remains.add(teeth);
+
+  // Instanced ribs and vertebrae add anatomical structure without multiplying draw calls.
+  const ribs = new THREE.InstancedMesh(new THREE.TorusGeometry(.23, .018, 5, 14), bones, 5), ribDummy = new THREE.Object3D();
+  for (let i = 0; i < 5; i++) {
+    ribDummy.position.set(0, .105, .58 - i * .125); ribDummy.rotation.set(Math.PI / 2, 0, 0);
+    ribDummy.scale.set(1.22 - i * .075, .72, 1); ribDummy.updateMatrix(); ribs.setMatrixAt(i, ribDummy.matrix);
+  }
+  ribs.instanceMatrix.needsUpdate = true; ribs.castShadow = false; remains.add(ribs);
+  const joints = [
+    [0, .7], [0, .57], [0, .44], [0, .31], [0, .18], [0, .05], [0, -.08],
+    [-.35, .6], [.35, .6], [-.66, .22], [.66, .22], [-.88, -.14], [.88, -.14],
+    [-.18, -.34], [.18, -.34], [-.24, -1.02], [.24, -1.02], [-.28, -1.72], [.28, -1.72],
+  ];
+  const jointBatch = new THREE.InstancedMesh(new THREE.SphereGeometry(.052, 7, 5), bones, joints.length), jointDummy = new THREE.Object3D();
+  joints.forEach(([jx, jz], index) => { jointDummy.position.set(jx, .08, jz); jointDummy.scale.setScalar(index < 7 ? .65 : 1); jointDummy.updateMatrix(); jointBatch.setMatrixAt(index, jointDummy.matrix); });
+  jointBatch.instanceMatrix.needsUpdate = true; jointBatch.castShadow = false; remains.add(jointBatch);
+  const pelvis = mesh(new THREE.TorusGeometry(.2, .045, 6, 12), bones, [0, .09, -.28], { parent: remains, cast: false });
+  pelvis.rotation.x = Math.PI / 2; pelvis.scale.set(1.35, .75, 1);
+
+  // Clavicles, arms, legs, fingers and feet use one shared instanced bone mesh.
+  bone(.72, .035, 0, .62, 0); bone(.78, .036, 0, .28, Math.PI / 2);
+  const armBend = pose === 1 ? .22 : pose === 2 ? -.18 : 0;
+  bone(.72, .045, -.5, .42, -2.18 + armBend); bone(.66, .038, -.77, .04, -1.02 - armBend);
+  bone(.72, .045, .5, .42, -.96 - armBend); bone(.66, .038, .77, .04, -2.12 + armBend);
+  bone(.78, .06, -.2, -.68, -1.64 + armBend * .35); bone(.76, .047, -.27, -1.38, -1.48 - armBend * .2);
+  bone(.78, .06, .2, -.68, -1.5 - armBend * .35); bone(.76, .047, .27, -1.38, -1.66 + armBend * .2);
+  for (const side of [-1, 1]) {
+    const wristX = side * .9;
+    for (let finger = -1; finger <= 1; finger++) bone(.2 + Math.abs(finger) * .025, .012, wristX + finger * .025, -.22, -1.5 + side * .32 + finger * .1);
+    for (let toe = -1; toe <= 1; toe++) bone(.24 - Math.abs(toe) * .025, .018, side * (.3 + toe * .025), -1.82, -.12 + toe * .12);
+  }
   const boneBatch = new THREE.InstancedMesh(new THREE.CylinderGeometry(.82, 1, 1, 7), bones, boneSpecs.length);
   const boneDummy = new THREE.Object3D(), up = V(0, 1, 0), direction = V();
   boneSpecs.forEach((spec, index) => {
@@ -684,7 +717,7 @@ function buildSkeletonRemains(omesh, outdoor, x, z, yaw, scale = 1) {
     boneDummy.position.set(spec.px, .06, spec.pz); boneDummy.quaternion.setFromUnitVectors(up, direction);
     boneDummy.scale.set(spec.radius, spec.length, spec.radius); boneDummy.updateMatrix(); boneBatch.setMatrixAt(index, boneDummy.matrix);
   });
-  boneBatch.instanceMatrix.needsUpdate = true; boneBatch.castShadow = false; boneBatch.userData.outdoor = true; remains.add(boneBatch);
+  boneBatch.instanceMatrix.needsUpdate = true; boneBatch.castShadow = false; remains.add(boneBatch);
 }
 
 function buildDistantDistrict(omesh, outdoor, concrete, rust) {
