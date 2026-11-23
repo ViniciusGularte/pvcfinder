@@ -42,6 +42,7 @@ const shared = {
   cabinOpen: false,
   cabinDoors: { west: false, east: false, north: false },
   remoteBunker: { unlocked: false, open: false },
+  sewerDoor: { unlocked: false, open: false },
   mapWorld: "overworld",
   mapView: { x: 256, z: 256, zoom: 1 },
   weather: {
@@ -143,7 +144,8 @@ const npcPositionValid = (x, z) =>
   !insideNpcRemoteBunkerClearance(x, z);
 const sewerPosition = (x, z) =>
   (x >= 17.5 && x <= 59.5 && z >= -21.55 && z <= -18.45) ||
-  (x >= 56.45 && x <= 59.55 && z >= -21.55 && z <= 22.5);
+  (x >= 56.45 && x <= 59.55 && z >= -21.55 && z <= 22.5) ||
+  (x >= 39.2 && x <= 46.8 && z >= -28.3 && z <= -21.3);
 const publicPlayer = (player) => ({
   id: player.id,
   name: player.name,
@@ -195,6 +197,7 @@ wss.on("connection", (socket) => {
     lastBunker: 0,
     lastCabinDoor: 0,
     lastRemoteBunker: 0,
+    lastSewerDoor: 0,
     lastJukebox: 0,
     deadUntil: 0,
   };
@@ -322,6 +325,20 @@ wss.on("connection", (socket) => {
         shared.remoteBunker.open = message.open;
       }
       broadcast({ type: "remote-bunker-state", state: shared.remoteBunker, playerId: id });
+      return;
+    }
+
+    if (message.type === "sewer-door") {
+      const now = Date.now();
+      if (now - player.lastSewerDoor < 500) return;
+      player.lastSewerDoor = now;
+      if (!shared.sewerDoor.unlocked) {
+        if (text(message.code, 6) !== "167789") return;
+        shared.sewerDoor = { unlocked: true, open: true };
+      } else if (typeof message.open === "boolean") {
+        shared.sewerDoor.open = message.open;
+      }
+      broadcast({ type: "sewer-door-state", state: shared.sewerDoor, playerId: id });
       return;
     }
 

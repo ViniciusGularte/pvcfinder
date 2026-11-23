@@ -207,6 +207,12 @@ form { display: flex; gap: 6px; align-items: center; margin: 0; }
 .terminal-overlay.denied .keypad-shell { animation: denyShake .24s linear 2; }
 .terminal-overlay.denied .keypad-display { color: #ff4559; border-color: #ff4559; }
 .terminal-overlay.denied .keypad-state span { color: #ff6678; }
+.sewer-overlay.denied .keypad-shell { animation: denyShake .24s linear 2; }
+.sewer-overlay.denied .keypad-display { color: #ff4559; border-color: #ff4559; }
+.sewer-overlay.denied .keypad-state span { color: #ff6678; }
+.sewer-overlay.granted .keypad-display { color: #48ff94; border-color: #48ff94; }
+.sewer-overlay.granted .keypad-state i { background: #48ff94; box-shadow: 0 0 15px #48ff94; }
+.sewer-overlay.granted .keypad-state span { color: #48ff94; }
 
 .game-over { position: fixed; inset: 0; z-index: 75; display: none; place-items: center; padding: 24px; background: rgba(0,0,0,.92); color: #eee; }
 .game-over.open { display: grid; }

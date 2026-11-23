@@ -67,6 +67,7 @@ export function buildBunker() {
 
   buildBloodClue();
   buildKeypad(steel);
+  buildVaultExitPanel(steel);
   buildSecureComputer(steel, darkSteel);
   buildSurfaceExit(steel, darkSteel);
   buildAbandonedExterior();
@@ -613,19 +614,42 @@ function buildRemoteConcreteBunker(omesh, outdoor) {
     anchor: V(x, 0, frontZ + .65), range: 2.2, action: toggleDoor,
   });
 
-  // An intentionally dormant control panel reserves the room for the next gameplay stage.
-  const panelTexture = canvasTex(640, 360, (g, tw, th) => {
-    g.fillStyle = '#07100e'; g.fillRect(0, 0, tw, th); g.strokeStyle = '#46564f'; g.lineWidth = 14; g.strokeRect(12, 12, tw - 24, th - 24);
-    g.fillStyle = '#426158'; g.font = 'bold 30px monospace'; g.fillText('RELAY CONTROL', 42, 68);
-    g.fillStyle = '#162a24'; g.fillRect(42, 105, tw - 84, 132); g.fillStyle = '#71837a'; g.font = 'bold 38px monospace'; g.textAlign = 'center';
-    g.fillText('SYSTEM OFFLINE', tw / 2, 182); g.fillStyle = '#344a42'; g.font = '24px monospace'; g.fillText('NO ACTIVE ROUTINE', tw / 2, 286);
+  // The room contains only the next breadcrumb in the puzzle chain.
+  const clueTexture = canvasTex(640, 420, (g, tw, th) => {
+    g.fillStyle = '#d4c5a1'; g.fillRect(0, 0, tw, th);
+    g.strokeStyle = '#756445'; g.lineWidth = 10; g.strokeRect(13, 13, tw - 26, th - 26);
+    g.fillStyle = '#392b20'; g.textAlign = 'center'; g.font = 'bold 52px monospace'; g.fillText('NERCHIUS', tw / 2, 128);
+    g.font = 'bold 96px monospace'; g.fillText('558826', tw / 2, 265);
+    g.fillStyle = '#755c3f'; g.font = '25px monospace'; g.fillText('PVC OS // RESTRICTED NODE', tw / 2, 340);
   });
-  const panel = omesh(new THREE.PlaneGeometry(2.25, 1.25), new THREE.MeshBasicMaterial({ map: panelTexture, toneMapped: false }),
-    [x, 1.65, z - d / 2 + .205], { cast: false, receive: false });
-  addInteractable(panel, {
-    verb: 'Inspect', name: 'the dormant relay panel', anchor: V(x, 0, z - d / 2 + .7), range: 2,
-    action: () => { sfx.click(); toast('The relay panel is offline.', 2800); },
+  const clue = omesh(new THREE.PlaneGeometry(1.35, .9), new THREE.MeshBasicMaterial({
+    map: clueTexture, side: THREE.DoubleSide, toneMapped: false,
+  }), [x, 1.58, z - d / 2 + .205], { cast: false, receive: false, name: 'nerchius-password-note' });
+  addInteractable(clue, {
+    verb: 'Read', name: 'the Nerchius note', anchor: V(x, 0, z - d / 2 + .7), range: 2,
+    action: () => { sfx.click(); toast('NERCHIUS // 558826', 4400); },
   });
+
+  const releaseTexture = canvasTex(320, 220, (g, tw, th) => {
+    g.fillStyle = '#101916'; g.fillRect(0, 0, tw, th); g.strokeStyle = '#64736c'; g.lineWidth = 9; g.strokeRect(7, 7, tw - 14, th - 14);
+    g.fillStyle = '#5aff9c'; g.textAlign = 'center'; g.font = 'bold 27px monospace'; g.fillText('EXIT', tw / 2, 55);
+    g.fillStyle = '#173e2d'; g.fillRect(76, 84, 168, 80); g.fillStyle = '#aaffc4'; g.font = 'bold 24px monospace'; g.fillText('RELEASE', tw / 2, 133);
+  });
+  const release = omesh(new THREE.PlaneGeometry(.62, .44), new THREE.MeshBasicMaterial({
+    map: releaseTexture, side: THREE.DoubleSide, toneMapped: false,
+  }), [x + 1.42, 1.35, frontZ - .205], { cast: false, receive: false, name: 'relay-exit-release' });
+  addInteractable(release, {
+    verb: 'Press', name: 'the inside exit release', anchor: V(x + 1.42, 0, frontZ - .65), range: 1.8,
+    action: () => {
+      if (!remoteBunkerUnlocked) return;
+      if (!remoteBunkerOpen) { sfx.access(true); applyDoorState({ unlocked: true, open: true }); S.multiplayer?.setRemoteBunker({ open: true }); }
+      else toast('The exit is already open.', 1800);
+    },
+  });
+
+  buildSkeletonRemains(omesh, outdoor, x - 7.1, z + 3.4, -.35, 1.05);
+  buildSkeletonRemains(omesh, outdoor, x + 7.5, z - 1.8, 1.1, .92);
+  buildSkeletonRemains(omesh, outdoor, x - 5.8, z - 5.8, 2.35, .82);
   const ceilingLight = new THREE.PointLight(0x8fffc0, 3.8, 9, 1.8); ceilingLight.position.set(x, 2.85, z); S.scene.add(ceilingLight);
   const lamp = omesh(new THREE.BoxGeometry(1.7, .06, .18), new THREE.MeshBasicMaterial({ color: 0x8fffc0, fog: true }),
     [x, 3.18, z], { cast: false, receive: false });
@@ -635,6 +659,32 @@ function buildRemoteConcreteBunker(omesh, outdoor) {
     unlockLocal() { applyDoorState({ unlocked: true, open: true }); },
     get state() { return { unlocked: remoteBunkerUnlocked, open: remoteBunkerOpen }; },
   };
+}
+
+function buildSkeletonRemains(omesh, outdoor, x, z, yaw, scale = 1) {
+  const bones = std({ color: 0xbab39a, roughness: .94 });
+  const darkBone = std({ color: 0x807a69, roughness: 1 });
+  const remains = new THREE.Group(); remains.position.set(x, .1, z); remains.rotation.y = yaw; remains.scale.setScalar(scale); S.scene.add(remains); outdoor(remains);
+  const boneSpecs = [];
+  const bone = (length, radius, px, pz, rotation = 0) => boneSpecs.push({ length, radius, px, pz, rotation });
+  const skull = omesh(new THREE.SphereGeometry(.23, 9, 7), bones, [0, .16, .92], { parent: remains }); skull.scale.set(1, .82, .9);
+  const eyes = new THREE.InstancedMesh(new THREE.SphereGeometry(.034, 6, 5), darkBone, 2), eyeDummy = new THREE.Object3D();
+  [-.08, .08].forEach((eyeX, index) => { eyeDummy.position.set(eyeX, .19, 1.115); eyeDummy.scale.set(1, 1, .35); eyeDummy.updateMatrix(); eyes.setMatrixAt(index, eyeDummy.matrix); });
+  eyes.instanceMatrix.needsUpdate = true; eyes.castShadow = false; eyes.userData.outdoor = true; remains.add(eyes);
+  bone(.75, .045, 0, .38, 0);
+  for (let i = 0; i < 4; i++) bone(.56 - i * .055, .027, 0, .55 - i * .14, Math.PI / 2);
+  bone(.75, .04, -.45, .42, -.35); bone(.72, .035, -.72, .08, -.8);
+  bone(.75, .04, .45, .42, .35); bone(.72, .035, .72, .08, .8);
+  bone(.9, .05, -.23, -.38, -.12); bone(.92, .043, -.3, -1.2, .05);
+  bone(.9, .05, .23, -.38, .12); bone(.92, .043, .3, -1.2, -.05);
+  const boneBatch = new THREE.InstancedMesh(new THREE.CylinderGeometry(.82, 1, 1, 7), bones, boneSpecs.length);
+  const boneDummy = new THREE.Object3D(), up = V(0, 1, 0), direction = V();
+  boneSpecs.forEach((spec, index) => {
+    direction.set(Math.cos(spec.rotation), 0, Math.sin(spec.rotation));
+    boneDummy.position.set(spec.px, .06, spec.pz); boneDummy.quaternion.setFromUnitVectors(up, direction);
+    boneDummy.scale.set(spec.radius, spec.length, spec.radius); boneDummy.updateMatrix(); boneBatch.setMatrixAt(index, boneDummy.matrix);
+  });
+  boneBatch.instanceMatrix.needsUpdate = true; boneBatch.castShadow = false; boneBatch.userData.outdoor = true; remains.add(boneBatch);
 }
 
 function buildDistantDistrict(omesh, outdoor, concrete, rust) {
@@ -767,6 +817,24 @@ function buildKeypad(steel) {
   const led = mesh(new THREE.SphereGeometry(.025, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff334f }), [.16, .32, -.085], { parent: panel, cast: false });
   addInteractable([panel, face], { verb: 'Enter code on', name: 'the bunker keypad', anchor: V(BX + 1.68, 0, ENTRANCE_Z - .5), range: 1.7, action: openKeypad });
   S.bunkerLed = led;
+}
+
+function buildVaultExitPanel(steel) {
+  const texture = canvasTex(320, 220, (g, w, h) => {
+    g.fillStyle = '#101816'; g.fillRect(0, 0, w, h); g.strokeStyle = '#66736f'; g.lineWidth = 9; g.strokeRect(7, 7, w - 14, h - 14);
+    g.fillStyle = '#65ffa5'; g.textAlign = 'center'; g.font = 'bold 27px monospace'; g.fillText('EMERGENCY EXIT', w / 2, 55);
+    g.fillStyle = '#183d2e'; g.fillRect(72, 84, 176, 80); g.fillStyle = '#b5ffcd'; g.font = 'bold 25px monospace'; g.fillText('OPEN', w / 2, 133);
+  });
+  const backing = mesh(new RoundedBoxGeometry(.72, .5, .1, 2, .02), steel, [BX - 1.72, 1.35, ENTRANCE_Z + .22]);
+  const face = mesh(new THREE.PlaneGeometry(.62, .42), new THREE.MeshBasicMaterial({ map: texture, side: THREE.DoubleSide, toneMapped: false }),
+    [BX - 1.72, 1.35, ENTRANCE_Z + .166], { cast: false, receive: false, name: 'vault-inside-release' });
+  addInteractable([backing, face], {
+    verb: 'Press', name: 'the vault exit release', anchor: V(BX - 1.72, 0, ENTRANCE_Z + .65), range: 1.8,
+    action: () => {
+      sfx.access(true);
+      const until = Date.now() + 3500; openDoor(until); S.multiplayer?.openBunker();
+    },
+  });
 }
 
 function buildSecureComputer(steel, darkSteel) {

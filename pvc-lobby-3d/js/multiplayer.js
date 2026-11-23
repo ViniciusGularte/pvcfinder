@@ -71,6 +71,7 @@ function applyShared(shared = {}) {
   if (shared.cabinDoors) Object.entries(shared.cabinDoors).forEach(([id, open]) => S.cabinDoors?.get(id)?.apply(open));
   else if (typeof shared.cabinOpen === 'boolean') S.cabinDoor?.apply(shared.cabinOpen);
   if (shared.remoteBunker) S.remoteBunker?.apply(shared.remoteBunker);
+  if (shared.sewerDoor) S.sewerDoor?.apply(shared.sewerDoor);
   if (shared.jukebox) audioFX.applyJukebox(shared.jukebox);
   else if (typeof shared.jukeboxPlaying === 'boolean') {
     // Compatibility with the previous VPS protocol until every node is upgraded.
@@ -103,6 +104,7 @@ function handle(message) {
   else if (message.type === 'bunker-open') S.bunker?.openDoor(message.until);
   else if (message.type === 'cabin-door') (S.cabinDoors?.get(message.cabinId || 'west') || S.cabinDoor)?.apply(message.open);
   else if (message.type === 'remote-bunker-state') S.remoteBunker?.apply(message.state);
+  else if (message.type === 'sewer-door-state') S.sewerDoor?.apply(message.state);
   else if (message.type === 'shared') applyShared(message.shared);
   else if (message.type === 'emote') {
     const row = remotes.get(message.id);
@@ -177,6 +179,7 @@ export function initMultiplayer() {
     openBunker() { send({ type: 'bunker-open' }); },
     setCabinDoor(cabinId, open) { send({ type: 'cabin-door', cabinId, open: !!open }); },
     setRemoteBunker(state) { send({ type: 'remote-bunker', ...state }); },
+    setSewerDoor(state) { send({ type: 'sewer-door', ...state }); },
     setJukebox(state) { send({ type: 'jukebox', ...state }); },
     respawnNPC() { send({ type: 'npc-respawn' }); },
   };

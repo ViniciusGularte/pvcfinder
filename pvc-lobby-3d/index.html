@@ -154,6 +154,20 @@
   </div>
 </div>
 
+<div id="sewerKeypadOverlay" class="app-overlay sewer-overlay" aria-label="Sewer security keypad">
+  <div class="keypad-shell">
+    <div class="keypad-head"><span>SEWER CONTROL</span><b>MAINTENANCE ROOM 06</b></div>
+    <div id="sewerKeypadDisplay" class="keypad-display">○○○○○○</div>
+    <div class="keypad-grid">
+      <button data-sewer-digit="1">1</button><button data-sewer-digit="2">2</button><button data-sewer-digit="3">3</button>
+      <button data-sewer-digit="4">4</button><button data-sewer-digit="5">5</button><button data-sewer-digit="6">6</button>
+      <button data-sewer-digit="7">7</button><button data-sewer-digit="8">8</button><button data-sewer-digit="9">9</button>
+      <button id="sewerKeypadClear" class="keypad-alt">CLR</button><button data-sewer-digit="0">0</button><button id="sewerKeypadExit" class="keypad-alt">EXIT</button>
+    </div>
+    <div class="keypad-state"><i></i><span id="sewerKeypadState">ENTER SIX-DIGIT PASSCODE</span></div>
+  </div>
+</div>
+
 <div id="gameOver" class="game-over" role="dialog" aria-modal="true" aria-labelledby="gameOverTitle">
   <div class="game-over-card">
     <h1 id="gameOverTitle">ORWELL GOT YOU</h1>

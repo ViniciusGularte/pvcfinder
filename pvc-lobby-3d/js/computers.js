@@ -26,6 +26,7 @@ const apps = [
   { id: 'nerchius', name: 'Nerchius', color: '#70ff9f' },
 ];
 const pcs = [];
+let nerchiusUnlocked = false;
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
 let appOverlay = null;
 const overlayCorners = [V(-.43, .245, 0), V(.43, .245, 0), V(.43, -.245, 0), V(-.43, -.245, 0)];
@@ -133,10 +134,14 @@ function onKey(event) {
   const pc = S.activePC;
   if (S.mode !== 'pc' || !pc || event.key === 'Escape' || pc.state !== 'desktop' || event.ctrlKey || event.metaKey) return;
   if (pc.app === 'nerchius') {
+    if (nerchiusUnlocked) return;
     if (/^\d$/.test(event.key) && pc.nerchiusCode.length < 6) pc.nerchiusCode += event.key;
     else if (event.key === 'Backspace') pc.nerchiusCode = pc.nerchiusCode.slice(0, -1);
     else return;
-    if (pc.nerchiusCode.length === 6) { pc.nerchiusDeniedAt = S.clock.elapsedTime; sfx.access(false); }
+    if (pc.nerchiusCode.length === 6) {
+      if (pc.nerchiusCode === '558826') { nerchiusUnlocked = true; pc.nerchiusDeniedAt = 0; sfx.access(true); }
+      else { pc.nerchiusDeniedAt = S.clock.elapsedTime; sfx.access(false); }
+    }
     else sfx.key();
     pc.acc = 1; event.preventDefault(); return;
   }
@@ -287,6 +292,12 @@ function drawNerchius(pc, g, t) {
   g.strokeStyle = '#284d3b'; g.lineWidth = 1;
   for (let y = 62; y < 230; y += 8) { g.beginPath(); g.moveTo(104, y); g.lineTo(478, y); g.stroke(); }
   g.fillStyle = '#70ff9f'; g.textAlign = 'center'; g.font = 'bold 42px monospace'; g.fillText('☠', 291, 105);
+  if (nerchiusUnlocked) {
+    g.font = 'bold 12px monospace'; g.fillText('ACCESS GRANTED // ARCHIVE 06', 291, 130);
+    g.fillStyle = '#d7ffe3'; g.font = 'bold 13px monospace'; g.fillText('SEWER DOOR PASSWORD', 291, 160);
+    g.fillStyle = '#70ff9f'; g.font = 'bold 31px monospace'; g.fillText('167789', 291, 198);
+    g.textAlign = 'left'; return;
+  }
   g.font = 'bold 13px monospace'; g.fillText('ENTER SIX-DIGIT PASSWORD', 291, 131);
   const denied = !!pc.nerchiusDeniedAt;
   g.fillStyle = denied ? '#ff526e' : '#b6ffcc'; g.font = 'bold 29px monospace';

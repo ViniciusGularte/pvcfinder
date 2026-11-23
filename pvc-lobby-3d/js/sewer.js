@@ -1,10 +1,15 @@
 import * as THREE from 'three';
 import { S } from './core.js';
-import { addCollider, canvasTex, mesh, std } from './util.js';
+import { $, V, addCollider, animate, canvasTex, mesh, std, toast } from './util.js';
+import { addInteractable } from './interact.js';
+import { sfx } from './audio.js';
 
 const FLOOR = -3.4, CEILING = -.55, HALF = 1.55;
 const A = { x0: 18, x1: 24, z: -20 };
 const B = { x: 58, z0: 16, z1: 22 };
+const SECURE_ROOM = { x: 43, z: -25, w: 8, d: 7, doorW: 1.7 };
+const SEWER_CODE = '167789';
+let sewerCode = '', secureDoor, secureDoorCollider, secureDoorUnlocked = false, secureDoorOpen = false, secureDoorRun = 0;
 export const SEWER_OPENINGS = [
   { minX: A.x0 - .3, maxX: A.x1 + .2, minZ: A.z - 1.6, maxZ: A.z + 1.6 },
   { minX: B.x - 1.6, maxX: B.x + 1.6, minZ: B.z0 - .2, maxZ: B.z1 + .3 },
@@ -39,13 +44,17 @@ export function buildSewer() {
   // the seam at shallow first-person viewing angles.
   addPart(new THREE.BoxGeometry(HALF * 2, .16, HALF * 2), wet, [B.x, FLOOR - .08, A.z]);
   addPart(new THREE.BoxGeometry(HALF * 2 + 2.4, .16, HALF * 2 + 2.4), concrete, [B.x, CEILING, A.z]);
-  const horizontalOuterLength = B.x + HALF - A.x1;
   const horizontalInnerLength = B.x - HALF - A.x1;
-  const horizontalOuterX = (A.x1 + B.x + HALF) / 2;
   const horizontalInnerX = (A.x1 + B.x - HALF) / 2;
-  addPart(new THREE.BoxGeometry(horizontalOuterLength, CEILING - FLOOR, .18), concrete,
-    [horizontalOuterX, (FLOOR + CEILING) / 2, A.z - HALF]);
-  addCollider(horizontalOuterX, A.z - HALF, horizontalOuterLength, .24, wallOpts);
+  const secureDoorMinX = SECURE_ROOM.x - SECURE_ROOM.doorW / 2;
+  const secureDoorMaxX = SECURE_ROOM.x + SECURE_ROOM.doorW / 2;
+  const outerStartX = A.x1, outerEndX = B.x + HALF;
+  for (const [start, end] of [[outerStartX, secureDoorMinX], [secureDoorMaxX, outerEndX]]) {
+    const length = end - start, center = (start + end) / 2;
+    addPart(new THREE.BoxGeometry(length, CEILING - FLOOR, .18), concrete,
+      [center, (FLOOR + CEILING) / 2, A.z - HALF]);
+    addCollider(center, A.z - HALF, length, .24, wallOpts);
+  }
   addPart(new THREE.BoxGeometry(horizontalInnerLength, CEILING - FLOOR, .18), concrete,
     [horizontalInnerX, (FLOOR + CEILING) / 2, A.z + HALF]);
   addCollider(horizontalInnerX, A.z + HALF, horizontalInnerLength, .24, wallOpts);
@@ -64,6 +73,8 @@ export function buildSewer() {
 
   buildStairsA(addPart, concrete, retaining, rail, hazard, sign, wallOpts);
   buildStairsB(addPart, concrete, retaining, rail, hazard, sign, wallOpts);
+  buildSecureSewerRoom(addPart, concrete, wet, hazard, wallOpts);
+  wireSewerUI();
 
   // Low-cost pipes and pools create depth without extra dynamic shadows.
   for (let x = 27; x <= 54; x += 4.5) {
@@ -99,9 +110,144 @@ export function buildSewer() {
     const horizontal = x >= A.x1 && x <= B.x && z >= A.z - 1.35 && z <= A.z + 1.35;
     const vertical = x >= B.x - 1.35 && x <= B.x + 1.35 && z >= A.z && z <= B.z0;
     const turn = x >= B.x - 1.35 && x <= B.x + 1.35 && z >= A.z - 1.35 && z <= A.z + 1.35;
-    return below && (horizontal || vertical || turn) ? FLOOR : 0;
+    const secureRoom = x >= SECURE_ROOM.x - SECURE_ROOM.w / 2 + .2 && x <= SECURE_ROOM.x + SECURE_ROOM.w / 2 - .2 &&
+      z >= SECURE_ROOM.z - SECURE_ROOM.d / 2 + .2 && z <= SECURE_ROOM.z + SECURE_ROOM.d / 2 + .2;
+    return below && (horizontal || vertical || turn || secureRoom) ? FLOOR : 0;
   };
   S.sewer = { floor: FLOOR, isUnderground: (x, z, y) => y < -.45 && S.groundHeightAt(x, z, y) < -.45 };
+}
+
+function buildSecureSewerRoom(addPart, concrete, wet, hazard, wallOpts) {
+  const { x, z, w, d, doorW } = SECURE_ROOM, frontZ = z + d / 2;
+  const wallH = CEILING - FLOOR, wallY = (FLOOR + CEILING) / 2;
+  addPart(new THREE.BoxGeometry(w, .16, d), wet, [x, FLOOR - .08, z]);
+  addPart(new THREE.BoxGeometry(w + .7, .16, d + .7), concrete, [x, CEILING, z]);
+  addPart(new THREE.BoxGeometry(.18, wallH, d), concrete, [x - w / 2, wallY, z]);
+  addPart(new THREE.BoxGeometry(.18, wallH, d), concrete, [x + w / 2, wallY, z]);
+  addPart(new THREE.BoxGeometry(w, wallH, .18), concrete, [x, wallY, z - d / 2]);
+  addCollider(x - w / 2, z, .24, d, wallOpts); addCollider(x + w / 2, z, .24, d, wallOpts);
+  addCollider(x, z - d / 2, w, .24, wallOpts);
+  addPart(new THREE.BoxGeometry(doorW, .35, .18), concrete, [x, CEILING - .175, frontZ]);
+
+  const steel = std({ color: 0x1a2523, metalness: .72, roughness: .4, emissive: 0x06100d, emissiveIntensity: .28 });
+  const edge = std({ color: 0x65716c, metalness: .82, roughness: .3 });
+  secureDoor = new THREE.Group(); secureDoor.position.set(x, 0, frontZ); S.scene.add(secureDoor);
+  mesh(new THREE.BoxGeometry(doorW, 2.5, .2), steel, [0, FLOOR + 1.25, 0], { parent: secureDoor, cast: false });
+  for (const y of [FLOOR + .45, FLOOR + 1.25, FLOOR + 2.05])
+    mesh(new THREE.BoxGeometry(doorW * .78, .08, .23), edge, [0, y, -.01], { parent: secureDoor, cast: false });
+  secureDoorCollider = addCollider(x, frontZ, doorW, .36, wallOpts);
+
+  const labelTexture = canvasTex(512, 210, (g, tw, th) => {
+    g.fillStyle = '#0c1512'; g.fillRect(0, 0, tw, th); g.strokeStyle = '#6b7872'; g.lineWidth = 10; g.strokeRect(7, 7, tw - 14, th - 14);
+    g.fillStyle = '#e4b54d'; g.textAlign = 'center'; g.font = 'bold 45px monospace'; g.fillText('ROOM 06', tw / 2, 82);
+    g.fillStyle = '#76847d'; g.font = 'bold 27px monospace'; g.fillText('RESTRICTED', tw / 2, 145);
+  });
+  const label = mesh(new THREE.PlaneGeometry(.78, .34), new THREE.MeshBasicMaterial({ map: labelTexture, side: THREE.DoubleSide, toneMapped: false }),
+    [0, FLOOR + 1.65, .106], { parent: secureDoor, cast: false, receive: false });
+
+  const keypadTexture = canvasTex(320, 420, (g, tw, th) => {
+    g.fillStyle = '#0a100e'; g.fillRect(0, 0, tw, th); g.strokeStyle = '#5b6963'; g.lineWidth = 10; g.strokeRect(7, 7, tw - 14, th - 14);
+    g.fillStyle = '#58ff9e'; g.font = 'bold 30px monospace'; g.fillText('ACCESS', 34, 58);
+    g.fillStyle = '#173428'; g.fillRect(32, 82, tw - 64, 74); g.fillStyle = '#9dffc1'; g.font = 'bold 38px monospace'; g.fillText('••••••', 72, 133);
+    g.fillStyle = '#293632';
+    for (let row = 0; row < 3; row++) for (let col = 0; col < 3; col++) g.fillRect(45 + col * 78, 190 + row * 62, 52, 43);
+  });
+  const keypad = mesh(new THREE.PlaneGeometry(.48, .68), new THREE.MeshBasicMaterial({ map: keypadTexture, side: THREE.DoubleSide, toneMapped: false }),
+    [x - 1.35, FLOOR + 1.4, frontZ + .105], { cast: false, receive: false, name: 'sewer-room-keypad' });
+
+  const applyDoorState = state => {
+    const nextUnlocked = !!state?.unlocked, nextOpen = nextUnlocked && !!state?.open;
+    secureDoorUnlocked = nextUnlocked;
+    if (nextOpen === secureDoorOpen && Math.abs(secureDoor.position.x - (nextOpen ? x - 2.05 : x)) < .02) return;
+    secureDoorOpen = nextOpen;
+    const run = ++secureDoorRun, start = secureDoor.position.x, target = nextOpen ? x - 2.05 : x;
+    if (nextOpen) Object.assign(secureDoorCollider, { minX: 9999, maxX: 10000, minZ: 9999, maxZ: 10000 });
+    animate(.62, k => {
+      if (run !== secureDoorRun) return;
+      secureDoor.position.x = start + (target - start) * (k * k * (3 - 2 * k));
+    }, () => {
+      if (run !== secureDoorRun || nextOpen) return;
+      Object.assign(secureDoorCollider, {
+        minX: x - doorW / 2, maxX: x + doorW / 2, minZ: frontZ - .18, maxZ: frontZ + .18,
+      });
+    });
+  };
+  const toggleDoor = () => {
+    if (!secureDoorUnlocked) return openSewerKeypad();
+    const open = !secureDoorOpen; sfx.bunkerDoor(open); applyDoorState({ unlocked: true, open });
+    S.multiplayer?.setSewerDoor({ open });
+  };
+  addInteractable([secureDoor, label], {
+    verb: () => secureDoorUnlocked ? (secureDoorOpen ? 'Close' : 'Open') : 'Unlock', name: 'maintenance room 06',
+    anchor: V(x, 0, frontZ + .55), range: 1.9, action: toggleDoor,
+  });
+  addInteractable(keypad, {
+    verb: 'Enter code on', name: 'the sewer keypad', anchor: V(x - 1.35, 0, frontZ + .5), range: 1.8, action: openSewerKeypad,
+  });
+
+  const releaseTexture = canvasTex(320, 220, (g, tw, th) => {
+    g.fillStyle = '#101916'; g.fillRect(0, 0, tw, th); g.strokeStyle = '#64736c'; g.lineWidth = 9; g.strokeRect(7, 7, tw - 14, th - 14);
+    g.fillStyle = '#5aff9c'; g.textAlign = 'center'; g.font = 'bold 27px monospace'; g.fillText('EXIT', tw / 2, 55);
+    g.fillStyle = '#173e2d'; g.fillRect(76, 84, 168, 80); g.fillStyle = '#aaffc4'; g.font = 'bold 24px monospace'; g.fillText('RELEASE', tw / 2, 133);
+  });
+  const release = mesh(new THREE.PlaneGeometry(.62, .44), new THREE.MeshBasicMaterial({
+    map: releaseTexture, side: THREE.DoubleSide, toneMapped: false,
+  }), [x + 1.35, FLOOR + 1.35, frontZ - .105], { cast: false, receive: false, name: 'sewer-inside-release' });
+  addInteractable(release, {
+    verb: 'Press', name: 'the sewer room exit release', anchor: V(x + 1.35, 0, frontZ - .55), range: 1.8,
+    action: () => {
+      if (!secureDoorUnlocked) return;
+      if (!secureDoorOpen) { sfx.access(true); applyDoorState({ unlocked: true, open: true }); S.multiplayer?.setSewerDoor({ open: true }); }
+      else toast('The exit is already open.', 1800);
+    },
+  });
+
+  const lamp = new THREE.PointLight(0x709486, S.quality.lowPower ? .65 : 1.05, 7, 2); lamp.position.set(x, CEILING - .3, z); S.scene.add(lamp);
+  mesh(new THREE.BoxGeometry(1.25, .06, .14), hazard, [x, CEILING - .09, z], { cast: false });
+  S.sewerDoor = {
+    apply: applyDoorState,
+    unlockLocal: () => applyDoorState({ unlocked: true, open: true }),
+    get state() { return { unlocked: secureDoorUnlocked, open: secureDoorOpen }; },
+  };
+}
+
+function wireSewerUI() {
+  const overlay = $('sewerKeypadOverlay'), display = $('sewerKeypadDisplay'), state = $('sewerKeypadState');
+  const paint = () => { display.textContent = '●'.repeat(sewerCode.length).padEnd(6, '○'); };
+  const reset = () => { sewerCode = ''; overlay.classList.remove('denied', 'granted'); state.textContent = 'ENTER SIX-DIGIT PASSCODE'; paint(); };
+  const submitDigit = digit => {
+    if (sewerCode.length >= 6) return;
+    sewerCode += digit; paint(); sfx.key();
+    if (sewerCode.length !== 6) return;
+    if (sewerCode === SEWER_CODE) {
+      overlay.classList.add('granted'); state.textContent = 'ACCESS GRANTED // OPENING ROOM 06'; sfx.access(true);
+      S.sewerDoor?.unlockLocal(); S.multiplayer?.setSewerDoor({ code: sewerCode }); setTimeout(closeSewerKeypad, 850);
+    } else {
+      overlay.classList.add('denied'); state.textContent = 'ACCESS DENIED // INVALID PASSCODE'; sfx.access(false);
+      setTimeout(reset, 1100);
+    }
+  };
+  overlay.querySelectorAll('[data-sewer-digit]').forEach(button => button.onclick = () => submitDigit(button.dataset.sewerDigit));
+  $('sewerKeypadClear').onclick = () => { reset(); sfx.click(); };
+  $('sewerKeypadExit').onclick = closeSewerKeypad;
+  addEventListener('keydown', event => {
+    if (S.mode !== 'sewer-keypad') return;
+    if (/^\d$/.test(event.key)) submitDigit(event.key);
+    else if (event.key === 'Backspace') { sewerCode = sewerCode.slice(0, -1); paint(); }
+    else if (event.key === 'Escape') closeSewerKeypad();
+  });
+}
+
+function openSewerKeypad() {
+  if (S.player?.state === 'sit') S.player.stand();
+  sewerCode = ''; S.mode = 'sewer-keypad';
+  $('sewerKeypadOverlay').classList.remove('denied', 'granted'); $('sewerKeypadOverlay').classList.add('open');
+  $('sewerKeypadDisplay').textContent = '○○○○○○'; $('sewerKeypadState').textContent = 'ENTER SIX-DIGIT PASSCODE';
+}
+
+function closeSewerKeypad() {
+  $('sewerKeypadOverlay').classList.remove('open', 'denied', 'granted');
+  if (S.mode === 'sewer-keypad') S.mode = 'walk';
 }
 
 function buildStairsA(addPart, concrete, retaining, rail, hazard, sign, wallOpts) {
