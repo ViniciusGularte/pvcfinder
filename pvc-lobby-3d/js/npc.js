@@ -8,6 +8,7 @@ const CABINS = [
   { minX: -26.6, maxX: -19.4, minZ: -36.9, maxZ: -31.1 },
   { minX: 34.6, maxX: 41.4, minZ: -50.75, maxZ: -45.25 },
   { minX: -35.25, maxX: -28.75, minZ: 32.3, maxZ: 37.7 },
+  { minX: 83, maxX: 93, minZ: -30, maxZ: -22 },
 ];
 const inside = (bounds, x, z) => x > bounds.minX && x < bounds.maxX && z > bounds.minZ && z < bounds.maxZ;
 const insideCabin = (x, z) => CABINS.some(cabin => inside(cabin, x, z));

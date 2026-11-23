@@ -41,6 +41,7 @@ const shared = {
   jukebox: { playing: false, track: 0, startedAt: null },
   cabinOpen: false,
   cabinDoors: { west: false, east: false, north: false },
+  remoteBunker: { unlocked: false, open: false },
   mapWorld: "overworld",
   mapView: { x: 256, z: 256, zoom: 1 },
   weather: {
@@ -114,6 +115,7 @@ const insideBunker = (x, z) => x > -11.5 && x < -4.5 && z > 10.5 && z < 21;
 const insideWestCabin = (x, z) => x > -26.6 && x < -19.4 && z > -36.9 && z < -31.1;
 const insideEastCabin = (x, z) => x > 34.6 && x < 41.4 && z > -50.75 && z < -45.25;
 const insideNorthCabin = (x, z) => x > -35.25 && x < -28.75 && z > 32.3 && z < 37.7;
+const insideRemoteBunker = (x, z) => x > 83 && x < 93 && z > -30 && z < -22;
 const insideCabin = (x, z) => insideWestCabin(x, z) || insideEastCabin(x, z) || insideNorthCabin(x, z);
 const insideNpcHouseClearance = (x, z) =>
   x > -13.5 - NPC_CLEARANCE && x < 13.5 + NPC_CLEARANCE &&
@@ -131,10 +133,14 @@ const insideNpcCabinClearance = (x, z) =>
 const insideNpcSewerClearance = (x, z) =>
   (x > 16 - NPC_CLEARANCE && x < 25 + NPC_CLEARANCE && z > -23 - NPC_CLEARANCE && z < -17 + NPC_CLEARANCE) ||
   (x > 55 - NPC_CLEARANCE && x < 61 + NPC_CLEARANCE && z > 14.5 - NPC_CLEARANCE && z < 24 + NPC_CLEARANCE);
+const insideNpcRemoteBunkerClearance = (x, z) =>
+  x > 83 - NPC_CLEARANCE && x < 93 + NPC_CLEARANCE &&
+  z > -30 - NPC_CLEARANCE && z < -22 + NPC_CLEARANCE;
 const npcPositionValid = (x, z) =>
   Math.hypot(x - SURFACE.x, z - SURFACE.z) < SURFACE.radius - 5 &&
   !insideNpcHouseClearance(x, z) && !insideNpcBunkerClearance(x, z) &&
-  !insideNpcCabinClearance(x, z) && !insideNpcSewerClearance(x, z);
+  !insideNpcCabinClearance(x, z) && !insideNpcSewerClearance(x, z) &&
+  !insideNpcRemoteBunkerClearance(x, z);
 const sewerPosition = (x, z) =>
   (x >= 17.5 && x <= 59.5 && z >= -21.55 && z <= -18.45) ||
   (x >= 56.45 && x <= 59.55 && z >= -21.55 && z <= 22.5);
@@ -188,6 +194,7 @@ wss.on("connection", (socket) => {
     lastEmote: 0,
     lastBunker: 0,
     lastCabinDoor: 0,
+    lastRemoteBunker: 0,
     lastJukebox: 0,
     deadUntil: 0,
   };
@@ -301,6 +308,20 @@ wss.on("connection", (socket) => {
       shared.cabinDoors[cabinId] = !!message.open;
       if (cabinId === "west") shared.cabinOpen = shared.cabinDoors.west;
       broadcast({ type: "cabin-door", cabinId, open: shared.cabinDoors[cabinId], playerId: id });
+      return;
+    }
+
+    if (message.type === "remote-bunker") {
+      const now = Date.now();
+      if (now - player.lastRemoteBunker < 500) return;
+      player.lastRemoteBunker = now;
+      if (!shared.remoteBunker.unlocked) {
+        if (text(message.code, 6) !== "671289") return;
+        shared.remoteBunker = { unlocked: true, open: true };
+      } else if (typeof message.open === "boolean") {
+        shared.remoteBunker.open = message.open;
+      }
+      broadcast({ type: "remote-bunker-state", state: shared.remoteBunker, playerId: id });
       return;
     }
 
@@ -554,7 +575,8 @@ setInterval(() => {
   const now = Date.now(), dt = Math.min(.2, (now - npcLastTick) / 1000); npcLastTick = now;
   const eligible = [...players.values()].filter((player) =>
     player.joined && now >= player.deadUntil && player.y > -.45 &&
-    !insideHouse(player.x, player.z) && !insideBunker(player.x, player.z) && !insideCabin(player.x, player.z));
+    !insideHouse(player.x, player.z) && !insideBunker(player.x, player.z) &&
+    !insideCabin(player.x, player.z) && !insideRemoteBunker(player.x, player.z));
   if (!eligible.length) {
     npc.targetId = null; npc.preferredTargetId = null; npc.beamCount = 0;
     const [tx, tz] = NPC_PATROL[npc.patrol % NPC_PATROL.length];

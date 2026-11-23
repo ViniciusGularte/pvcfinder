@@ -23,6 +23,7 @@ const apps = [
   { id: 'map', name: 'Map', color: '#7fc8ff', url: 'https://pvc.coolwebsite.uk/', title: 'PVC Map' },
   { id: 'notes', name: 'Notes', color: '#a8f0b4' },
   { id: 'wiki', name: 'Wiki', color: '#e8a0ff', url: WIKI_READER, title: 'PVC Wiki' },
+  { id: 'nerchius', name: 'Nerchius', color: '#70ff9f' },
 ];
 const pcs = [];
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
@@ -77,13 +78,15 @@ function onScreenClick(event) {
   const hit = screenHit(event, pc); if (!hit?.uv) return;
   const x = hit.uv.x * W, y = (1 - hit.uv.y) * H;
   for (let i = 0; i < apps.length; i++) {
-    if (x >= 8 && x <= 82 && y >= 8 + i * 62 && y <= 68 + i * 62) { openApp(pc, apps[i].id); sfx.click(); return; }
+    const col = Math.floor(i / 4), row = i % 4, left = 8 + col * 82, top = 8 + row * 62;
+    if (x >= left && x <= left + 74 && y >= top && y <= top + 60) { openApp(pc, apps[i].id); sfx.click(); return; }
   }
   if (x > 462 && x < 498 && y > 28 && y < 54) { pc.app = 'desktop'; sfx.click(); return; }
 }
 
 function openApp(pc, app) {
   pc.app = app; pc.t0 = S.clock.elapsedTime;
+  if (app === 'nerchius') { pc.nerchiusCode = ''; pc.nerchiusDeniedAt = 0; }
   const selected = apps.find(item => item.id === app);
   if (selected?.url) {
     const frame = appOverlay?.querySelector('iframe');
@@ -129,6 +132,14 @@ function updateAppOverlay(pc) {
 function onKey(event) {
   const pc = S.activePC;
   if (S.mode !== 'pc' || !pc || event.key === 'Escape' || pc.state !== 'desktop' || event.ctrlKey || event.metaKey) return;
+  if (pc.app === 'nerchius') {
+    if (/^\d$/.test(event.key) && pc.nerchiusCode.length < 6) pc.nerchiusCode += event.key;
+    else if (event.key === 'Backspace') pc.nerchiusCode = pc.nerchiusCode.slice(0, -1);
+    else return;
+    if (pc.nerchiusCode.length === 6) { pc.nerchiusDeniedAt = S.clock.elapsedTime; sfx.access(false); }
+    else sfx.key();
+    pc.acc = 1; event.preventDefault(); return;
+  }
   const target = pc.app === 'notes' ? 'text' : null;
   if (!target) return;
   if (event.key.length === 1) pc[target] += event.key;
@@ -171,7 +182,7 @@ function buildPC(i, { x, z, rot }) {
   const seat = { id: `pc-${i + 1}`, pos, yaw: Math.atan2(f.x, f.z), approach: pos.clone().addScaledVector(f, -.8).setY(0) };
   const pc = {
     i, g, canvas, ctx: canvas.getContext('2d'), tex, rgb, screenMesh, seat, state: 'idle', app: 'desktop', t0: 0, acc: rnd(0, .1),
-    text: '', lastKey: -9,
+    text: '', lastKey: -9, nerchiusCode: '', nerchiusDeniedAt: 0,
     screenPos: g.localToWorld(V(0, 1.15, .15)), camPose: { pos: g.localToWorld(V(0, 1.27, .45)), look: g.localToWorld(V(0, 1.13, -.25)), hideAvatar: true },
     stars: Array.from({ length: 70 }, () => ({ x: rnd(-1, 1), y: rnd(-1, 1), z: rnd(.05, 1) })),
     bx: rnd(40, 400), by: rnd(40, 220), vx: rnd(40, 60) * (Math.random() < .5 ? -1 : 1), vy: rnd(30, 45), hue: rnd(0, 360),
@@ -220,7 +231,7 @@ function desktopBackground(g) {
   const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#2c2f6e'); bg.addColorStop(.7, '#d9865a'); bg.addColorStop(1, '#f2b880'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
   g.fillStyle = '#1d2240'; g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W; x += 16) g.lineTo(x, H - 50 - Math.sin(x * .02) * 18 - Math.sin(x * .05) * 6); g.lineTo(W, H); g.fill();
   g.fillStyle = '#fff2b0'; g.fillRect(410, 50, 30, 30);
-  apps.forEach((app, i) => drawAppIcon(g, app, 16, 12 + i * 62));
+  apps.forEach((app, i) => drawAppIcon(g, app, 16 + Math.floor(i / 4) * 82, 12 + (i % 4) * 62));
 }
 
 function drawAppIcon(g, app, x, y) {
@@ -239,6 +250,11 @@ function drawAppIcon(g, app, x, y) {
   } else if (app.id === 'notes') {
     g.beginPath(); g.moveTo(x + 5, y + 3); g.lineTo(x + 25, y + 3); g.lineTo(x + 32, y + 10); g.lineTo(x + 32, y + 31); g.lineTo(x + 5, y + 31); g.closePath(); g.fill(); g.stroke();
     g.fillStyle = '#192039'; for (let i = 0; i < 3; i++) g.fillRect(x + 10, y + 13 + i * 5, 17, 1.5);
+  } else if (app.id === 'nerchius') {
+    g.beginPath(); g.arc(x + 17, y + 15, 12, Math.PI, 0); g.lineTo(x + 29, y + 23); g.lineTo(x + 25, y + 30);
+    g.lineTo(x + 9, y + 30); g.lineTo(x + 5, y + 23); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = '#17241e'; g.beginPath(); g.arc(x + 12, y + 16, 2.8, 0, Math.PI * 2); g.arc(x + 22, y + 16, 2.8, 0, Math.PI * 2); g.fill();
+    g.fillRect(x + 14, y + 23, 6, 4);
   } else {
     g.beginPath(); g.moveTo(x + 2, y + 7); g.quadraticCurveTo(x + 10, y + 3, x + 17, y + 9); g.quadraticCurveTo(x + 25, y + 3, x + 33, y + 7); g.lineTo(x + 33, y + 29); g.quadraticCurveTo(x + 25, y + 25, x + 17, y + 31); g.quadraticCurveTo(x + 10, y + 25, x + 2, y + 29); g.closePath(); g.fill(); g.stroke();
     g.strokeStyle = '#192039'; g.beginPath(); g.moveTo(x + 17, y + 9); g.lineTo(x + 17, y + 30); g.stroke();
@@ -255,12 +271,28 @@ function appWindow(g, title, color) {
 function drawDesktop(pc, g, t) {
   desktopBackground(g);
   if (pc.app === 'notes') drawNotes(pc, g, t);
+  else if (pc.app === 'nerchius') drawNerchius(pc, g, t);
   else {
     const app = apps.find(item => item.id === pc.app);
     if (app?.url) drawPortal(g, app);
   }
   g.fillStyle = 'rgba(26,17,11,.92)'; g.fillRect(0, H - 24, W, 24); g.fillStyle = '#c9782f'; g.fillRect(4, H - 20, 64, 16);
   g.fillStyle = '#fff8ee'; g.font = 'bold 11px sans-serif'; g.fillText('◉ PVC OS', 10, H - 8); g.font = '12px sans-serif'; g.fillText(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), W - 52, H - 8);
+}
+
+function drawNerchius(pc, g, t) {
+  if (pc.nerchiusDeniedAt && t - pc.nerchiusDeniedAt > 1.35) { pc.nerchiusCode = ''; pc.nerchiusDeniedAt = 0; }
+  appWindow(g, 'NERCHIUS // RESTRICTED NODE', '#14241d');
+  g.fillStyle = '#020806'; g.fillRect(104, 56, 374, 176);
+  g.strokeStyle = '#284d3b'; g.lineWidth = 1;
+  for (let y = 62; y < 230; y += 8) { g.beginPath(); g.moveTo(104, y); g.lineTo(478, y); g.stroke(); }
+  g.fillStyle = '#70ff9f'; g.textAlign = 'center'; g.font = 'bold 42px monospace'; g.fillText('☠', 291, 105);
+  g.font = 'bold 13px monospace'; g.fillText('ENTER SIX-DIGIT PASSWORD', 291, 131);
+  const denied = !!pc.nerchiusDeniedAt;
+  g.fillStyle = denied ? '#ff526e' : '#b6ffcc'; g.font = 'bold 29px monospace';
+  g.fillText('●'.repeat(pc.nerchiusCode.length).padEnd(6, '○'), 291, 173);
+  g.font = 'bold 11px monospace'; g.fillText(denied ? 'ACCESS DENIED // NO PROFILE' : 'TYPE NUMBERS ON KEYBOARD', 291, 205);
+  g.textAlign = 'left';
 }
 
 function wrap(text, length) { const out = []; for (const para of text.split('\n')) { if (!para.length) out.push(''); for (let i = 0; i < para.length; i += length) out.push(para.slice(i, i + length)); } return out; }

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { S } from './core.js';
 import { ROOM, SURFACE_AREA } from './config.js';
-import { $, V, rnd, animate, addCollider, addRotCollider, canvasTex, mesh, std } from './util.js';
+import { $, V, rnd, animate, addCollider, addRotCollider, canvasTex, mesh, std, toast } from './util.js';
 import { addInteractable } from './interact.js';
 import { sfx } from './audio.js';
 
@@ -14,9 +14,12 @@ const FOREST_CABINS = {
   east: { id: 'east', x: 38, z: -48, w: 6.8, d: 5.5, h: 2.95, doorW: 1.45 },
   north: { id: 'north', x: -32, z: 35, w: 6.5, d: 5.4, h: 3, doorW: 1.45 },
 };
+const REMOTE_BUNKER = { x: 88, z: -26, w: 10, d: 8, h: 3.45, doorW: 1.7 };
+const REMOTE_BUNKER_CODE = '671289';
 let door, doorCollider, doorTimer, doorRun = 0, terminalCanvas, terminalTexture;
 let keypadCode = '', terminalCode = '';
 let surfaceDoor, surfaceDoorCollider, surfaceDoorOpen = false, surfaceDoorBusy = false;
+let remoteBunkerDoor, remoteBunkerCollider, remoteBunkerOpen = false, remoteBunkerUnlocked = false, remoteBunkerDoorRun = 0;
 
 export function buildBunker() {
   const steel = std({ color: 0x3b4946, metalness: .46, roughness: .42, emissive: 0x07130f, emissiveIntensity: .32 });
@@ -263,6 +266,7 @@ function buildAbandonedExterior() {
   S.onFrame((_dt, t) => { workLight.intensity = 1.65 + Math.sin(t * 7.7) * .22 + Math.sin(t * 19.3) * .12; });
 
   buildBackwoods(omesh, outdoor);
+  buildRemoteConcreteBunker(omesh, outdoor);
   buildDistantDistrict(omesh, outdoor, oldConcrete, rust);
   buildMountainBarrier();
 }
@@ -501,6 +505,136 @@ function buildForestCabin(cabin, omesh, outdoor) {
   for (const [dx, dz] of [[1.42, -1.5], [2.18, -1.5], [1.42, -1], [2.18, -1]])
     omesh(new THREE.BoxGeometry(.1, .72, .1), darkTimber, [x + dx, .4, z + dz]);
   addCollider(x + 1.8, z - 1.25, 1.15, .9);
+
+  const clues = { west: '67____', north: '__12__', east: '____89' };
+  const clue = clues[id];
+  const noteTexture = canvasTex(512, 300, (g, tw, th) => {
+    g.fillStyle = '#d7c9a6'; g.fillRect(0, 0, tw, th);
+    g.strokeStyle = '#8f7b5b'; g.lineWidth = 8; g.strokeRect(10, 10, tw - 20, th - 20);
+    g.fillStyle = '#38291d'; g.font = 'bold 34px monospace'; g.fillText('DOOR SEQUENCE', 44, 68);
+    g.font = 'bold 76px monospace'; g.textAlign = 'center'; g.fillText(clue, tw / 2, 178);
+    g.fillStyle = '#705a3e'; g.font = '24px monospace'; g.fillText(`FRAGMENT ${id.toUpperCase()}`, tw / 2, 239);
+  });
+  const note = omesh(new THREE.PlaneGeometry(.72, .42), new THREE.MeshBasicMaterial({
+    map: noteTexture, side: THREE.DoubleSide, toneMapped: false,
+  }), [x + 1.8, .852, z - 1.25], { cast: false, receive: false, name: `${id}-cabin-code-fragment` });
+  note.rotation.x = -Math.PI / 2;
+  addInteractable(note, {
+    verb: 'Read', name: 'the torn code fragment', anchor: V(x + 1.8, 0, z - 1.25), range: 1.9,
+    action: () => { sfx.click(); toast(`Code fragment: ${clue}`, 4200); },
+  });
+}
+
+function buildRemoteConcreteBunker(omesh, outdoor) {
+  const { x, z, w, d, h, doorW } = REMOTE_BUNKER;
+  const wallT = .38, frontZ = z + d / 2;
+  const concrete = std({ color: 0x555b57, roughness: .96, metalness: .04 });
+  const stained = std({ color: 0x363d3a, roughness: 1 });
+  const steel = std({ color: 0x1b2625, roughness: .42, metalness: .7, emissive: 0x06100e, emissiveIntensity: .25 });
+  const trim = std({ color: 0x68736e, roughness: .34, metalness: .78 });
+  const walls = [];
+  const solid = (geometry, material, position, options = {}) => {
+    const object = omesh(geometry, material, position, options); walls.push(object); return object;
+  };
+
+  const approachX = 75, approachZ = -20.8, pathLength = Math.hypot(x - approachX, frontZ - approachZ);
+  const approach = omesh(new THREE.BoxGeometry(3.2, .045, pathLength), stained,
+    [(x + approachX) / 2, -.004, (frontZ + approachZ) / 2], { cast: false });
+  approach.rotation.y = Math.atan2(x - approachX, frontZ - approachZ);
+  const apron = omesh(new THREE.BoxGeometry(w + 4, .06, d + 6), stained, [x, -.002, z + 1], { cast: false });
+  apron.userData.walkable = true;
+  const floor = omesh(new THREE.BoxGeometry(w - .35, .12, d - .35), stained, [x, .035, z], { cast: false });
+  floor.userData.walkable = true;
+  solid(new THREE.BoxGeometry(w, h, wallT), concrete, [x, h / 2, z - d / 2]);
+  solid(new THREE.BoxGeometry(wallT, h, d), concrete, [x - w / 2, h / 2, z]);
+  solid(new THREE.BoxGeometry(wallT, h, d), concrete, [x + w / 2, h / 2, z]);
+  const frontPart = (w - doorW) / 2;
+  solid(new THREE.BoxGeometry(frontPart, h, wallT), concrete, [x - doorW / 2 - frontPart / 2, h / 2, frontZ]);
+  solid(new THREE.BoxGeometry(frontPart, h, wallT), concrete, [x + doorW / 2 + frontPart / 2, h / 2, frontZ]);
+  solid(new THREE.BoxGeometry(doorW, .72, wallT), concrete, [x, h - .36, frontZ]);
+  solid(new THREE.BoxGeometry(w + .8, .4, d + .8), stained, [x, h + .2, z]);
+  addCollider(x, z - d / 2, w, wallT + .12);
+  addCollider(x - w / 2, z, wallT + .12, d);
+  addCollider(x + w / 2, z, wallT + .12, d);
+  addCollider(x - doorW / 2 - frontPart / 2, frontZ, frontPart, wallT + .12);
+  addCollider(x + doorW / 2 + frontPart / 2, frontZ, frontPart, wallT + .12);
+  S.camBlockers.push(...walls);
+
+  // Recessed entrance, warning lintel and two concrete fins give the small house a bunker silhouette.
+  for (const side of [-1, 1]) {
+    solid(new THREE.BoxGeometry(.48, 3.05, 1.15), stained, [x + side * (doorW / 2 + .24), 1.525, frontZ + .38]);
+    addCollider(x + side * (doorW / 2 + .24), frontZ + .38, .48, 1.15);
+  }
+  solid(new THREE.BoxGeometry(doorW + 1, .42, 1.15), stained, [x, 2.84, frontZ + .38]);
+  const signTexture = canvasTex(768, 180, (g, tw, th) => {
+    g.fillStyle = '#111816'; g.fillRect(0, 0, tw, th); g.strokeStyle = '#67746d'; g.lineWidth = 10; g.strokeRect(8, 8, tw - 16, th - 16);
+    g.fillStyle = '#d4bd72'; g.textAlign = 'center'; g.font = 'bold 54px monospace'; g.fillText('RELAY SHELTER 06', tw / 2, 75);
+    g.fillStyle = '#78867e'; g.font = 'bold 30px monospace'; g.fillText('REMOTE AUTHORIZATION REQUIRED', tw / 2, 132);
+  });
+  const sign = omesh(new THREE.PlaneGeometry(2.8, .65), new THREE.MeshBasicMaterial({ map: signTexture, toneMapped: false }),
+    [x, 3.02, frontZ + .966], { cast: false, receive: false });
+
+  const hinge = new THREE.Group(); hinge.position.set(x - doorW / 2, 0, frontZ + .02); S.scene.add(hinge); outdoor(hinge);
+  remoteBunkerDoor = omesh(new RoundedBoxGeometry(doorW, 2.55, .2, 2, .025), steel, [doorW / 2, 1.275, 0], { parent: hinge });
+  for (const y of [.48, 1.28, 2.08]) omesh(new THREE.BoxGeometry(doorW * .8, .09, .23), trim, [doorW / 2, y, .02], { parent: hinge });
+  const doorMark = omesh(new THREE.PlaneGeometry(.72, .32), new THREE.MeshBasicMaterial({
+    map: canvasTex(512, 220, (g, tw, th) => {
+      g.fillStyle = '#192220'; g.fillRect(0, 0, tw, th); g.fillStyle = '#8ef5b5'; g.textAlign = 'center';
+      g.font = 'bold 53px monospace'; g.fillText('NODE 06', tw / 2, 88); g.fillStyle = '#61756b'; g.font = 'bold 27px monospace'; g.fillText('LOCKED', tw / 2, 153);
+    }), toneMapped: false,
+  }), [doorW / 2, 1.67, .106], { parent: hinge, cast: false, receive: false });
+  remoteBunkerCollider = addCollider(x, frontZ, doorW, .42);
+
+  const applyDoorState = state => {
+    const nextUnlocked = !!state?.unlocked, nextOpen = nextUnlocked && !!state?.open;
+    remoteBunkerUnlocked = nextUnlocked;
+    if (nextOpen === remoteBunkerOpen && Math.abs(hinge.rotation.y - (nextOpen ? -Math.PI / 2 : 0)) < .01) return;
+    remoteBunkerOpen = nextOpen;
+    const run = ++remoteBunkerDoorRun, start = hinge.rotation.y, target = nextOpen ? -Math.PI / 2 : 0;
+    if (nextOpen) Object.assign(remoteBunkerCollider, { minX: 9999, maxX: 10000, minZ: 9999, maxZ: 10000 });
+    animate(.7, k => {
+      if (run !== remoteBunkerDoorRun) return;
+      const eased = k * k * (3 - 2 * k); hinge.rotation.y = start + (target - start) * eased;
+    }, () => {
+      if (run !== remoteBunkerDoorRun) return;
+      if (!nextOpen) Object.assign(remoteBunkerCollider, {
+        minX: x - doorW / 2, maxX: x + doorW / 2, minZ: frontZ - .21, maxZ: frontZ + .21,
+      });
+    });
+  };
+  const toggleDoor = () => {
+    if (!remoteBunkerUnlocked) { sfx.access(false); toast('A computer is required to open this door.', 3400); return; }
+    const next = !remoteBunkerOpen;
+    sfx.bunkerDoor(next); applyDoorState({ unlocked: true, open: next });
+    S.multiplayer?.setRemoteBunker({ open: next });
+  };
+  addInteractable([remoteBunkerDoor, doorMark, sign], {
+    verb: () => remoteBunkerUnlocked ? (remoteBunkerOpen ? 'Close' : 'Open') : 'Try', name: 'the relay shelter door',
+    anchor: V(x, 0, frontZ + .65), range: 2.2, action: toggleDoor,
+  });
+
+  // An intentionally dormant control panel reserves the room for the next gameplay stage.
+  const panelTexture = canvasTex(640, 360, (g, tw, th) => {
+    g.fillStyle = '#07100e'; g.fillRect(0, 0, tw, th); g.strokeStyle = '#46564f'; g.lineWidth = 14; g.strokeRect(12, 12, tw - 24, th - 24);
+    g.fillStyle = '#426158'; g.font = 'bold 30px monospace'; g.fillText('RELAY CONTROL', 42, 68);
+    g.fillStyle = '#162a24'; g.fillRect(42, 105, tw - 84, 132); g.fillStyle = '#71837a'; g.font = 'bold 38px monospace'; g.textAlign = 'center';
+    g.fillText('SYSTEM OFFLINE', tw / 2, 182); g.fillStyle = '#344a42'; g.font = '24px monospace'; g.fillText('NO ACTIVE ROUTINE', tw / 2, 286);
+  });
+  const panel = omesh(new THREE.PlaneGeometry(2.25, 1.25), new THREE.MeshBasicMaterial({ map: panelTexture, toneMapped: false }),
+    [x, 1.65, z - d / 2 + .205], { cast: false, receive: false });
+  addInteractable(panel, {
+    verb: 'Inspect', name: 'the dormant relay panel', anchor: V(x, 0, z - d / 2 + .7), range: 2,
+    action: () => { sfx.click(); toast('The relay panel is offline.', 2800); },
+  });
+  const ceilingLight = new THREE.PointLight(0x8fffc0, 3.8, 9, 1.8); ceilingLight.position.set(x, 2.85, z); S.scene.add(ceilingLight);
+  const lamp = omesh(new THREE.BoxGeometry(1.7, .06, .18), new THREE.MeshBasicMaterial({ color: 0x8fffc0, fog: true }),
+    [x, 3.18, z], { cast: false, receive: false });
+
+  S.remoteBunker = {
+    apply: applyDoorState,
+    unlockLocal() { applyDoorState({ unlocked: true, open: true }); },
+    get state() { return { unlocked: remoteBunkerUnlocked, open: remoteBunkerOpen }; },
+  };
 }
 
 function buildDistantDistrict(omesh, outdoor, concrete, rust) {
@@ -662,7 +796,7 @@ function drawTerminal() {
   g.strokeStyle = '#48ff98'; g.lineWidth = 3; g.strokeRect(492, 118, 190, 190);
   g.font = 'bold 92px monospace'; g.fillText('⌾', 535, 247);
   g.font = '16px monospace';
-  ['6-DIGIT PASSCODE REQUIRED', 'ACCESS PROFILE: UNCONFIGURED', '', '> CLICK COMPUTER TO AUTHENTICATE'].forEach((line, i) => g.fillText(line, 30, 145 + i * 43));
+  ['6-DIGIT PASSCODE REQUIRED', 'REMOTE RELAY: LOCKED', '', '> FIND THE THREE CABIN FRAGMENTS'].forEach((line, i) => g.fillText(line, 30, 145 + i * 43));
   terminalTexture.needsUpdate = true;
 }
 
@@ -704,7 +838,12 @@ function wireBunkerUI() {
     if (terminalCode.length >= 6) return;
     terminalCode += digit; paintTerminal(); sfx.key();
     if (terminalCode.length !== 6) return;
-    terminalOverlay.classList.add('denied'); $('terminalState').textContent = 'ACCESS PROFILE NOT CONFIGURED'; sfx.access(false);
+    if (terminalCode === REMOTE_BUNKER_CODE) {
+      terminalOverlay.classList.add('granted'); $('terminalState').textContent = 'ACCESS GRANTED // RELAY SHELTER OPEN'; sfx.access(true);
+      S.remoteBunker?.unlockLocal(); S.multiplayer?.setRemoteBunker({ code: terminalCode });
+      setTimeout(closeTerminal, 900); return;
+    }
+    terminalOverlay.classList.add('denied'); $('terminalState').textContent = 'ACCESS DENIED // INVALID PASSCODE'; sfx.access(false);
     setTimeout(() => { terminalCode = ''; terminalOverlay.classList.remove('denied'); $('terminalState').textContent = 'ENTER SIX-DIGIT PASSCODE'; paintTerminal(); }, 1200);
   }
 }
@@ -716,10 +855,10 @@ function openKeypad() {
 function closeKeypad() { $('keypadOverlay').classList.remove('open', 'denied', 'granted'); if (S.mode === 'keypad') S.mode = 'walk'; }
 function openTerminal() {
   if (S.player.state === 'sit') S.player.stand();
-  terminalCode = ''; S.mode = 'terminal'; $('terminalOverlay').classList.remove('denied');
+  terminalCode = ''; S.mode = 'terminal'; $('terminalOverlay').classList.remove('denied', 'granted');
   $('terminalOverlay').classList.add('open'); $('terminalDisplay').textContent = '○○○○○○'; $('terminalState').textContent = 'ENTER SIX-DIGIT PASSCODE';
 }
-function closeTerminal() { $('terminalOverlay').classList.remove('open', 'denied'); if (S.mode === 'terminal') S.mode = 'walk'; }
+function closeTerminal() { $('terminalOverlay').classList.remove('open', 'denied', 'granted'); if (S.mode === 'terminal') S.mode = 'walk'; }
 
 function openDoor(until = Date.now() + 2500) {
   clearTimeout(doorTimer); const run = ++doorRun, wasClosed = Math.abs(door.position.x - BX) < .1;
