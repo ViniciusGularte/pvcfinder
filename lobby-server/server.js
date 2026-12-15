@@ -41,6 +41,7 @@ const shared = {
   jukebox: { playing: false, track: 0, startedAt: null },
   cabinOpen: false,
   cabinDoors: { west: false, east: false, north: false },
+  bunkerDoor: { unlocked: false, open: false },
   remoteBunker: { unlocked: false, open: false },
   sewerDoor: { unlocked: false, open: false },
   mapWorld: "overworld",
@@ -295,11 +296,19 @@ wss.on("connection", (socket) => {
       return;
     }
 
-    if (message.type === "bunker-open") {
+    if (message.type === "bunker-door") {
       const now = Date.now();
-      if (now - player.lastBunker < 1200) return;
+      if (now - player.lastBunker < 350) return;
       player.lastBunker = now;
-      broadcast({ type: "bunker-open", name: player.name, until: now + 2500 });
+      if (!shared.bunkerDoor.unlocked) {
+        if (text(message.code, 4) !== "0070") return;
+        shared.bunkerDoor = { unlocked: true, open: true };
+      } else if (message.toggle === true) {
+        shared.bunkerDoor.open = !shared.bunkerDoor.open;
+      } else if (typeof message.open === "boolean") {
+        shared.bunkerDoor.open = message.open;
+      }
+      broadcast({ type: "bunker-door-state", state: shared.bunkerDoor, playerId: id });
       return;
     }
 
@@ -321,6 +330,8 @@ wss.on("connection", (socket) => {
       if (!shared.remoteBunker.unlocked) {
         if (text(message.code, 6) !== "671289") return;
         shared.remoteBunker = { unlocked: true, open: true };
+      } else if (message.toggle === true) {
+        shared.remoteBunker.open = !shared.remoteBunker.open;
       } else if (typeof message.open === "boolean") {
         shared.remoteBunker.open = message.open;
       }
@@ -335,6 +346,8 @@ wss.on("connection", (socket) => {
       if (!shared.sewerDoor.unlocked) {
         if (text(message.code, 6) !== "167789") return;
         shared.sewerDoor = { unlocked: true, open: true };
+      } else if (message.toggle === true) {
+        shared.sewerDoor.open = !shared.sewerDoor.open;
       } else if (typeof message.open === "boolean") {
         shared.sewerDoor.open = message.open;
       }

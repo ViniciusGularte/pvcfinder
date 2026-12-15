@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { S } from './core.js';
-import { $, V, addCollider, animate, canvasTex, mesh, std, toast } from './util.js';
+import { $, V, addCollider, animate, canvasTex, mesh, std } from './util.js';
 import { addInteractable } from './interact.js';
 import { sfx } from './audio.js';
 
@@ -157,16 +157,21 @@ function buildSecureSewerRoom(addPart, concrete, wet, hazard, wallOpts) {
 
   const applyDoorState = state => {
     const nextUnlocked = !!state?.unlocked, nextOpen = nextUnlocked && !!state?.open;
+    const changed = nextOpen !== secureDoorOpen;
     secureDoorUnlocked = nextUnlocked;
     if (nextOpen === secureDoorOpen && Math.abs(secureDoor.position.x - (nextOpen ? x - 2.05 : x)) < .02) return;
     secureDoorOpen = nextOpen;
     const run = ++secureDoorRun, start = secureDoor.position.x, target = nextOpen ? x - 2.05 : x;
+    if (changed) sfx.bunkerDoor(nextOpen);
     if (nextOpen) Object.assign(secureDoorCollider, { minX: 9999, maxX: 10000, minZ: 9999, maxZ: 10000 });
     animate(.62, k => {
       if (run !== secureDoorRun) return;
       secureDoor.position.x = start + (target - start) * (k * k * (3 - 2 * k));
     }, () => {
       if (run !== secureDoorRun || nextOpen) return;
+      const player = S.player?.pos;
+      if (player && Math.abs(player.x - x) < doorW / 2 + .35 && Math.abs(player.z - frontZ) < .55)
+        player.z = player.z >= frontZ ? frontZ + .65 : frontZ - .65;
       Object.assign(secureDoorCollider, {
         minX: x - doorW / 2, maxX: x + doorW / 2, minZ: frontZ - .18, maxZ: frontZ + .18,
       });
@@ -174,8 +179,7 @@ function buildSecureSewerRoom(addPart, concrete, wet, hazard, wallOpts) {
   };
   const toggleDoor = () => {
     if (!secureDoorUnlocked) return openSewerKeypad();
-    const open = !secureDoorOpen; sfx.bunkerDoor(open); applyDoorState({ unlocked: true, open });
-    S.multiplayer?.setSewerDoor({ open });
+    S.multiplayer?.setSewerDoor({ open: !secureDoorOpen });
   };
   addInteractable([secureDoor, label], {
     verb: () => secureDoorUnlocked ? (secureDoorOpen ? 'Close' : 'Open') : 'Unlock', name: 'maintenance room 06',
@@ -187,26 +191,21 @@ function buildSecureSewerRoom(addPart, concrete, wet, hazard, wallOpts) {
 
   const releaseTexture = canvasTex(320, 220, (g, tw, th) => {
     g.fillStyle = '#101916'; g.fillRect(0, 0, tw, th); g.strokeStyle = '#64736c'; g.lineWidth = 9; g.strokeRect(7, 7, tw - 14, th - 14);
-    g.fillStyle = '#5aff9c'; g.textAlign = 'center'; g.font = 'bold 27px monospace'; g.fillText('EXIT', tw / 2, 55);
-    g.fillStyle = '#173e2d'; g.fillRect(76, 84, 168, 80); g.fillStyle = '#aaffc4'; g.font = 'bold 24px monospace'; g.fillText('RELEASE', tw / 2, 133);
+    g.fillStyle = '#5aff9c'; g.textAlign = 'center'; g.font = 'bold 27px monospace'; g.fillText('DOOR CONTROL', tw / 2, 55);
+    g.fillStyle = '#173e2d'; g.fillRect(58, 84, 204, 80); g.fillStyle = '#aaffc4'; g.font = 'bold 23px monospace'; g.fillText('OPEN / CLOSE', tw / 2, 133);
   });
   const release = mesh(new THREE.PlaneGeometry(.62, .44), new THREE.MeshBasicMaterial({
     map: releaseTexture, side: THREE.DoubleSide, toneMapped: false,
   }), [x + 1.35, FLOOR + 1.35, frontZ - .105], { cast: false, receive: false, name: 'sewer-inside-release' });
   addInteractable(release, {
-    verb: 'Press', name: 'the sewer room exit release', anchor: V(x + 1.35, 0, frontZ - .55), range: 1.8,
-    action: () => {
-      if (!secureDoorUnlocked) return;
-      if (!secureDoorOpen) { sfx.access(true); applyDoorState({ unlocked: true, open: true }); S.multiplayer?.setSewerDoor({ open: true }); }
-      else toast('The exit is already open.', 1800);
-    },
+    verb: () => secureDoorOpen ? 'Close with' : 'Open with', name: 'the inside door control',
+    anchor: V(x + 1.35, 0, frontZ - .55), range: 1.8, action: toggleDoor,
   });
 
   const lamp = new THREE.PointLight(0x709486, S.quality.lowPower ? .65 : 1.05, 7, 2); lamp.position.set(x, CEILING - .3, z); S.scene.add(lamp);
   mesh(new THREE.BoxGeometry(1.25, .06, .14), hazard, [x, CEILING - .09, z], { cast: false });
   S.sewerDoor = {
     apply: applyDoorState,
-    unlockLocal: () => applyDoorState({ unlocked: true, open: true }),
     get state() { return { unlocked: secureDoorUnlocked, open: secureDoorOpen }; },
   };
 }
@@ -221,7 +220,7 @@ function wireSewerUI() {
     if (sewerCode.length !== 6) return;
     if (sewerCode === SEWER_CODE) {
       overlay.classList.add('granted'); state.textContent = 'ACCESS GRANTED // OPENING ROOM 06'; sfx.access(true);
-      S.sewerDoor?.unlockLocal(); S.multiplayer?.setSewerDoor({ code: sewerCode }); setTimeout(closeSewerKeypad, 850);
+      S.multiplayer?.setSewerDoor({ code: sewerCode }); setTimeout(closeSewerKeypad, 850);
     } else {
       overlay.classList.add('denied'); state.textContent = 'ACCESS DENIED // INVALID PASSCODE'; sfx.access(false);
       setTimeout(reset, 1100);

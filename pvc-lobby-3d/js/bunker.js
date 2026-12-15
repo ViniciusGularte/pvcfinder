@@ -1,4 +1,4 @@
-// Hidden bunker room, synchronized blast door, keypad and locked secure computer.
+// Hidden bunker room, synchronized doors, physical keypads and puzzle clues.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { S } from './core.js';
@@ -16,7 +16,7 @@ const FOREST_CABINS = {
 };
 const REMOTE_BUNKER = { x: 88, z: -26, w: 10, d: 8, h: 3.45, doorW: 1.7 };
 const REMOTE_BUNKER_CODE = '671289';
-let door, doorCollider, doorTimer, doorRun = 0, terminalCanvas, terminalTexture;
+let door, doorCollider, doorRun = 0, bunkerDoorOpen = false, bunkerDoorUnlocked = false;
 let keypadCode = '', terminalCode = '';
 let surfaceDoor, surfaceDoorCollider, surfaceDoorOpen = false, surfaceDoorBusy = false;
 let remoteBunkerDoor, remoteBunkerCollider, remoteBunkerOpen = false, remoteBunkerUnlocked = false, remoteBunkerDoorRun = 0;
@@ -68,7 +68,7 @@ export function buildBunker() {
   buildBloodClue();
   buildKeypad(steel);
   buildVaultExitPanel(steel);
-  buildSecureComputer(steel, darkSteel);
+  buildRelayBriefing(steel, darkSteel);
   buildSurfaceExit(steel, darkSteel);
   buildAbandonedExterior();
 
@@ -80,7 +80,11 @@ export function buildBunker() {
   }
 
   wireBunkerUI();
-  S.bunker = { openDoor };
+  S.bunker = {
+    apply: applyBunkerDoorState,
+    openDoor,
+    get state() { return { unlocked: bunkerDoorUnlocked, open: bunkerDoorOpen }; },
+  };
 }
 
 function buildBloodClue() {
@@ -586,32 +590,52 @@ function buildRemoteConcreteBunker(omesh, outdoor) {
   }), [doorW / 2, 1.67, .106], { parent: hinge, cast: false, receive: false });
   remoteBunkerCollider = addCollider(x, frontZ, doorW, .42);
 
+  const keypadTexture = canvasTex(320, 420, (g, tw, th) => {
+    g.fillStyle = '#0a100e'; g.fillRect(0, 0, tw, th); g.strokeStyle = '#5b6963'; g.lineWidth = 10; g.strokeRect(7, 7, tw - 14, th - 14);
+    g.fillStyle = '#58ff9e'; g.font = 'bold 28px monospace'; g.fillText('RELAY 06', 30, 58);
+    g.fillStyle = '#173428'; g.fillRect(32, 82, tw - 64, 74); g.fillStyle = '#9dffc1'; g.font = 'bold 38px monospace'; g.fillText('••••••', 72, 133);
+    g.fillStyle = '#293632';
+    for (let row = 0; row < 3; row++) for (let col = 0; col < 3; col++) g.fillRect(45 + col * 78, 190 + row * 62, 52, 43);
+  });
+  const keypad = omesh(new THREE.PlaneGeometry(.48, .68), new THREE.MeshBasicMaterial({
+    map: keypadTexture, side: THREE.DoubleSide, toneMapped: false,
+  }), [x - 1.62, 1.42, frontZ + .966], { cast: false, receive: false, name: 'relay-shelter-keypad' });
+
   const applyDoorState = state => {
     const nextUnlocked = !!state?.unlocked, nextOpen = nextUnlocked && !!state?.open;
+    const changed = nextOpen !== remoteBunkerOpen;
     remoteBunkerUnlocked = nextUnlocked;
     if (nextOpen === remoteBunkerOpen && Math.abs(hinge.rotation.y - (nextOpen ? -Math.PI / 2 : 0)) < .01) return;
     remoteBunkerOpen = nextOpen;
     const run = ++remoteBunkerDoorRun, start = hinge.rotation.y, target = nextOpen ? -Math.PI / 2 : 0;
+    if (changed) sfx.bunkerDoor(nextOpen);
     if (nextOpen) Object.assign(remoteBunkerCollider, { minX: 9999, maxX: 10000, minZ: 9999, maxZ: 10000 });
     animate(.7, k => {
       if (run !== remoteBunkerDoorRun) return;
       const eased = k * k * (3 - 2 * k); hinge.rotation.y = start + (target - start) * eased;
     }, () => {
       if (run !== remoteBunkerDoorRun) return;
-      if (!nextOpen) Object.assign(remoteBunkerCollider, {
-        minX: x - doorW / 2, maxX: x + doorW / 2, minZ: frontZ - .21, maxZ: frontZ + .21,
-      });
+      if (!nextOpen) {
+        const player = S.player?.pos;
+        if (player && Math.abs(player.x - x) < doorW / 2 + .35 && Math.abs(player.z - frontZ) < .55)
+          player.z = player.z >= frontZ ? frontZ + .65 : frontZ - .65;
+        Object.assign(remoteBunkerCollider, {
+          minX: x - doorW / 2, maxX: x + doorW / 2, minZ: frontZ - .21, maxZ: frontZ + .21,
+        });
+      }
     });
   };
   const toggleDoor = () => {
-    if (!remoteBunkerUnlocked) { sfx.access(false); toast('A computer is required to open this door.', 3400); return; }
-    const next = !remoteBunkerOpen;
-    sfx.bunkerDoor(next); applyDoorState({ unlocked: true, open: next });
-    S.multiplayer?.setRemoteBunker({ open: next });
+    if (!remoteBunkerUnlocked) return openTerminal();
+    S.multiplayer?.setRemoteBunker({ open: !remoteBunkerOpen });
   };
   addInteractable([remoteBunkerDoor, doorMark, sign], {
-    verb: () => remoteBunkerUnlocked ? (remoteBunkerOpen ? 'Close' : 'Open') : 'Try', name: 'the relay shelter door',
+    verb: () => remoteBunkerUnlocked ? (remoteBunkerOpen ? 'Close' : 'Open') : 'Unlock', name: 'the relay shelter door',
     anchor: V(x, 0, frontZ + .65), range: 2.2, action: toggleDoor,
+  });
+  addInteractable(keypad, {
+    verb: () => remoteBunkerUnlocked ? (remoteBunkerOpen ? 'Close with' : 'Open with') : 'Enter code on',
+    name: 'the relay shelter keypad', anchor: V(x - 1.62, 0, frontZ + .72), range: 1.9, action: toggleDoor,
   });
 
   // The room contains only the next breadcrumb in the puzzle chain.
@@ -632,19 +656,15 @@ function buildRemoteConcreteBunker(omesh, outdoor) {
 
   const releaseTexture = canvasTex(320, 220, (g, tw, th) => {
     g.fillStyle = '#101916'; g.fillRect(0, 0, tw, th); g.strokeStyle = '#64736c'; g.lineWidth = 9; g.strokeRect(7, 7, tw - 14, th - 14);
-    g.fillStyle = '#5aff9c'; g.textAlign = 'center'; g.font = 'bold 27px monospace'; g.fillText('EXIT', tw / 2, 55);
-    g.fillStyle = '#173e2d'; g.fillRect(76, 84, 168, 80); g.fillStyle = '#aaffc4'; g.font = 'bold 24px monospace'; g.fillText('RELEASE', tw / 2, 133);
+    g.fillStyle = '#5aff9c'; g.textAlign = 'center'; g.font = 'bold 27px monospace'; g.fillText('DOOR CONTROL', tw / 2, 55);
+    g.fillStyle = '#173e2d'; g.fillRect(58, 84, 204, 80); g.fillStyle = '#aaffc4'; g.font = 'bold 23px monospace'; g.fillText('OPEN / CLOSE', tw / 2, 133);
   });
   const release = omesh(new THREE.PlaneGeometry(.62, .44), new THREE.MeshBasicMaterial({
     map: releaseTexture, side: THREE.DoubleSide, toneMapped: false,
   }), [x + 1.42, 1.35, frontZ - .205], { cast: false, receive: false, name: 'relay-exit-release' });
   addInteractable(release, {
-    verb: 'Press', name: 'the inside exit release', anchor: V(x + 1.42, 0, frontZ - .65), range: 1.8,
-    action: () => {
-      if (!remoteBunkerUnlocked) return;
-      if (!remoteBunkerOpen) { sfx.access(true); applyDoorState({ unlocked: true, open: true }); S.multiplayer?.setRemoteBunker({ open: true }); }
-      else toast('The exit is already open.', 1800);
-    },
+    verb: () => remoteBunkerOpen ? 'Close with' : 'Open with', name: 'the inside door control',
+    anchor: V(x + 1.42, 0, frontZ - .65), range: 1.8, action: toggleDoor,
   });
 
   // Detailed remains stay against the side walls, leaving the central route to the clue and exit clear.
@@ -657,7 +677,6 @@ function buildRemoteConcreteBunker(omesh, outdoor) {
 
   S.remoteBunker = {
     apply: applyDoorState,
-    unlockLocal() { applyDoorState({ unlocked: true, open: true }); },
     get state() { return { unlocked: remoteBunkerUnlocked, open: remoteBunkerOpen }; },
   };
 }
@@ -848,57 +867,53 @@ function buildKeypad(steel) {
   const face = mesh(new THREE.PlaneGeometry(.4, .68), new THREE.MeshBasicMaterial({ map: faceTex, toneMapped: false, side: THREE.DoubleSide }), [0, 0, -.071], { parent: panel, cast: false });
   face.rotation.y = Math.PI;
   const led = mesh(new THREE.SphereGeometry(.025, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff334f }), [.16, .32, -.085], { parent: panel, cast: false });
-  addInteractable([panel, face], { verb: 'Enter code on', name: 'the bunker keypad', anchor: V(BX + 1.68, 0, ENTRANCE_Z - .5), range: 1.7, action: openKeypad });
+  addInteractable([panel, face], {
+    verb: () => bunkerDoorUnlocked ? (bunkerDoorOpen ? 'Close with' : 'Open with') : 'Enter code on',
+    name: 'the bunker keypad', anchor: V(BX + 1.68, 0, ENTRANCE_Z - .5), range: 1.7,
+    action: () => bunkerDoorUnlocked ? toggleBunkerDoor() : openKeypad(),
+  });
   S.bunkerLed = led;
 }
 
 function buildVaultExitPanel(steel) {
   const texture = canvasTex(320, 220, (g, w, h) => {
     g.fillStyle = '#101816'; g.fillRect(0, 0, w, h); g.strokeStyle = '#66736f'; g.lineWidth = 9; g.strokeRect(7, 7, w - 14, h - 14);
-    g.fillStyle = '#65ffa5'; g.textAlign = 'center'; g.font = 'bold 27px monospace'; g.fillText('EMERGENCY EXIT', w / 2, 55);
-    g.fillStyle = '#183d2e'; g.fillRect(72, 84, 176, 80); g.fillStyle = '#b5ffcd'; g.font = 'bold 25px monospace'; g.fillText('OPEN', w / 2, 133);
+    g.fillStyle = '#65ffa5'; g.textAlign = 'center'; g.font = 'bold 27px monospace'; g.fillText('DOOR CONTROL', w / 2, 55);
+    g.fillStyle = '#183d2e'; g.fillRect(58, 84, 204, 80); g.fillStyle = '#b5ffcd'; g.font = 'bold 23px monospace'; g.fillText('OPEN / CLOSE', w / 2, 133);
   });
   const backing = mesh(new RoundedBoxGeometry(.72, .5, .1, 2, .02), steel, [BX - 1.72, 1.35, ENTRANCE_Z + .22]);
   const face = mesh(new THREE.PlaneGeometry(.62, .42), new THREE.MeshBasicMaterial({ map: texture, side: THREE.DoubleSide, toneMapped: false }),
     [BX - 1.72, 1.35, ENTRANCE_Z + .166], { cast: false, receive: false, name: 'vault-inside-release' });
   addInteractable([backing, face], {
-    verb: 'Press', name: 'the vault exit release', anchor: V(BX - 1.72, 0, ENTRANCE_Z + .65), range: 1.8,
-    action: () => {
-      sfx.access(true);
-      const until = Date.now() + 3500; openDoor(until); S.multiplayer?.openBunker();
-    },
+    verb: () => bunkerDoorOpen ? 'Close with' : 'Open with', name: 'the inside door control',
+    anchor: V(BX - 1.72, 0, ENTRANCE_Z + .65), range: 1.8, action: toggleBunkerDoor,
   });
 }
 
-function buildSecureComputer(steel, darkSteel) {
+function buildRelayBriefing(steel, darkSteel) {
   const z = ENTRANCE_Z + BD - .7;
   mesh(new THREE.BoxGeometry(3.5, .12, 1.1), steel, [BX, .84, z]);
   for (const x of [BX - 1.55, BX + 1.55]) mesh(new THREE.BoxGeometry(.12, .84, .9), darkSteel, [x, .42, z]);
   mesh(new THREE.BoxGeometry(.8, .95, .75), darkSteel, [BX + 1.25, 1.35, z + .05]);
-  terminalCanvas = document.createElement('canvas'); terminalCanvas.width = 768; terminalCanvas.height = 432;
-  terminalTexture = new THREE.CanvasTexture(terminalCanvas); terminalTexture.colorSpace = THREE.SRGBColorSpace;
   mesh(new RoundedBoxGeometry(1.7, 1.05, .09, 2, .025), darkSteel, [BX, 1.65, z - .05]);
-  const screen = mesh(new THREE.PlaneGeometry(1.55, .87), new THREE.MeshBasicMaterial({ map: terminalTexture, toneMapped: false, side: THREE.DoubleSide }), [BX, 1.65, z - .105], { cast: false });
+  const briefingTexture = canvasTex(768, 432, (g, w, h) => {
+    g.fillStyle = '#020907'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = 'rgba(64,255,146,.12)'; g.lineWidth = 1;
+    for (let y = 0; y < h; y += 12) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+    g.fillStyle = '#48ff98'; g.font = 'bold 28px monospace'; g.fillText('RELAY SHELTER 06', 28, 52);
+    g.fillStyle = '#6fbc91'; g.font = '17px monospace';
+    ['DOOR CONTROL MOVED ONSITE', '', '> LOCATE THREE FOREST CABINS', '> RECOVER THE CODE FRAGMENTS', '> ENTER THE SEQUENCE AT RELAY 06'].forEach((line, i) => g.fillText(line, 30, 105 + i * 52));
+  });
+  const screen = mesh(new THREE.PlaneGeometry(1.55, .87), new THREE.MeshBasicMaterial({
+    map: briefingTexture, toneMapped: false, side: THREE.DoubleSide,
+  }), [BX, 1.65, z - .105], { cast: false, receive: false, name: 'relay-briefing-screen' });
   screen.rotation.y = Math.PI;
   const keyboard = mesh(new THREE.BoxGeometry(1.25, .05, .42), darkSteel, [BX, .94, z - .28]); keyboard.rotation.x = -.08;
   addCollider(BX, z, 3.6, 1.15);
-  addInteractable([screen, keyboard], { verb: 'Log in to', name: 'the secure computer', anchor: V(BX, 0, z - .6), range: 1.8, action: openTerminal });
-  drawTerminal();
-}
-
-function drawTerminal() {
-  if (!terminalCanvas) return;
-  const g = terminalCanvas.getContext('2d');
-  g.fillStyle = '#020907'; g.fillRect(0, 0, 768, 432);
-  g.strokeStyle = 'rgba(64,255,146,.12)'; g.lineWidth = 1;
-  for (let y = 0; y < 432; y += 12) { g.beginPath(); g.moveTo(0, y); g.lineTo(768, y); g.stroke(); }
-  g.fillStyle = '#48ff98'; g.font = 'bold 28px monospace'; g.fillText('PVC SECURE COMPUTER', 28, 46);
-  g.fillStyle = '#6fbc91'; g.font = '16px monospace'; g.fillText('AUTHENTICATION GATE // LOCKED', 30, 82);
-  g.strokeStyle = '#48ff98'; g.lineWidth = 3; g.strokeRect(492, 118, 190, 190);
-  g.font = 'bold 92px monospace'; g.fillText('⌾', 535, 247);
-  g.font = '16px monospace';
-  ['6-DIGIT PASSCODE REQUIRED', 'REMOTE RELAY: LOCKED', '', '> FIND THE THREE CABIN FRAGMENTS'].forEach((line, i) => g.fillText(line, 30, 145 + i * 43));
-  terminalTexture.needsUpdate = true;
+  addInteractable([screen, keyboard], {
+    verb: 'Read', name: 'the relay briefing', anchor: V(BX, 0, z - .6), range: 1.8,
+    action: () => { sfx.click(); toast('Relay 06 uses an onsite keypad. Find the three cabin code fragments.', 4800); },
+  });
 }
 
 function wireBunkerUI() {
@@ -912,7 +927,7 @@ function wireBunkerUI() {
     if (keypadCode.length !== 4) return;
     if (keypadCode === '0070') {
       keypad.classList.add('granted'); S.bunkerLed?.material.color.setHex(0x46ff92); sfx.access(true);
-      const until = Date.now() + 2500; openDoor(until); S.multiplayer?.openBunker(); setTimeout(closeKeypad, 650);
+      S.multiplayer?.setBunkerDoor({ code: keypadCode }); setTimeout(closeKeypad, 650);
     } else {
       keypad.classList.add('denied'); sfx.access(false);
       setTimeout(() => { keypadCode = ''; keypad.classList.remove('denied'); paint(); }, 700);
@@ -940,8 +955,8 @@ function wireBunkerUI() {
     terminalCode += digit; paintTerminal(); sfx.key();
     if (terminalCode.length !== 6) return;
     if (terminalCode === REMOTE_BUNKER_CODE) {
-      terminalOverlay.classList.add('granted'); $('terminalState').textContent = 'ACCESS GRANTED // RELAY SHELTER OPEN'; sfx.access(true);
-      S.remoteBunker?.unlockLocal(); S.multiplayer?.setRemoteBunker({ code: terminalCode });
+      terminalOverlay.classList.add('granted'); $('terminalState').textContent = 'ACCESS GRANTED // OPENING RELAY 06'; sfx.access(true);
+      S.multiplayer?.setRemoteBunker({ code: terminalCode });
       setTimeout(closeTerminal, 900); return;
     }
     terminalOverlay.classList.add('denied'); $('terminalState').textContent = 'ACCESS DENIED // INVALID PASSCODE'; sfx.access(false);
@@ -961,21 +976,36 @@ function openTerminal() {
 }
 function closeTerminal() { $('terminalOverlay').classList.remove('open', 'denied', 'granted'); if (S.mode === 'terminal') S.mode = 'walk'; }
 
-function openDoor(until = Date.now() + 2500) {
-  clearTimeout(doorTimer); const run = ++doorRun, wasClosed = Math.abs(door.position.x - BX) < .1;
-  Object.assign(doorCollider, { minX: 9999, maxX: 10000, minZ: 9999, maxZ: 10000 });
-  const start = door.position.x, target = BX - 2.62;
-  if (wasClosed) sfx.bunkerDoor(true);
-  animate(.48, k => { if (run === doorRun) door.position.x = start + (target - start) * (1 - Math.pow(1 - k, 3)); });
-  doorTimer = setTimeout(() => closeDoor(run), Math.max(600, until - Date.now()));
+function toggleBunkerDoor() {
+  if (!bunkerDoorUnlocked) return openKeypad();
+  S.multiplayer?.setBunkerDoor({ open: !bunkerDoorOpen });
 }
-function closeDoor(run) {
-  if (run !== doorRun) return; const start = door.position.x; sfx.bunkerDoor(false);
-  animate(.5, k => { if (run === doorRun) door.position.x = start + (BX - start) * (k * k * (3 - 2 * k)); }, () => {
+
+function openDoor() {
+  applyBunkerDoorState({ unlocked: true, open: true });
+}
+
+function applyBunkerDoorState(state) {
+  const nextUnlocked = !!state?.unlocked, nextOpen = nextUnlocked && !!state?.open;
+  const changed = nextOpen !== bunkerDoorOpen;
+  bunkerDoorUnlocked = nextUnlocked;
+  S.bunkerLed?.material.color.setHex(nextUnlocked ? 0x46ff92 : 0xff334f);
+  if (!door || (nextOpen === bunkerDoorOpen && Math.abs(door.position.x - (nextOpen ? BX - 2.62 : BX)) < .02)) return;
+  bunkerDoorOpen = nextOpen;
+  const run = ++doorRun, start = door.position.x, target = nextOpen ? BX - 2.62 : BX;
+  if (changed) sfx.bunkerDoor(nextOpen);
+  if (nextOpen) Object.assign(doorCollider, { minX: 9999, maxX: 10000, minZ: 9999, maxZ: 10000 });
+  animate(nextOpen ? .48 : .5, k => {
     if (run !== doorRun) return;
+    const eased = nextOpen ? 1 - Math.pow(1 - k, 3) : k * k * (3 - 2 * k);
+    door.position.x = start + (target - start) * eased;
+  }, () => {
+    if (run !== doorRun || nextOpen) return;
     const player = S.player?.pos;
-    if (player && Math.abs(player.x - BX) < 1.35 && Math.abs(player.z - ENTRANCE_Z) < .5) player.z = player.z >= ENTRANCE_Z ? ENTRANCE_Z + .55 : ENTRANCE_Z - .55;
-    Object.assign(doorCollider, { minX: BX - 1.24, maxX: BX + 1.24, minZ: ENTRANCE_Z - .19, maxZ: ENTRANCE_Z + .15 });
-    S.bunkerLed?.material.color.setHex(0xff334f);
+    if (player && Math.abs(player.x - BX) < 1.35 && Math.abs(player.z - ENTRANCE_Z) < .5)
+      player.z = player.z >= ENTRANCE_Z ? ENTRANCE_Z + .55 : ENTRANCE_Z - .55;
+    Object.assign(doorCollider, {
+      minX: BX - 1.24, maxX: BX + 1.24, minZ: ENTRANCE_Z - .19, maxZ: ENTRANCE_Z + .15,
+    });
   });
 }
