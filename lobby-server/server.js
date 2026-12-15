@@ -100,7 +100,7 @@ const NAV_MIN_X = SURFACE.x - SURFACE.radius + 5;
 const NAV_MIN_Z = SURFACE.z - SURFACE.radius + 5;
 const NAV_SIZE = Math.floor((SURFACE.radius * 2 - 10) / NAV_CELL) + 1;
 const npc = {
-  id: "slender", name: "Slender", skin: "Slender", x: 62, y: 0, z: -8,
+  id: "vulto", name: "Vulto", skin: "Vulto", x: 62, y: 0, z: -8,
   yaw: Math.PI, moving: false, state: "wandering", targetId: null,
   patrol: 0, revision: 0, aggression: 1, beamCount: 0, preferredTargetId: null,
   navPath: [], navTargetX: null, navTargetZ: null, navAt: 0,

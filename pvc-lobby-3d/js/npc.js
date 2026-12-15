@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { S } from './core.js';
 import { audioFX } from './audio.js';
 import { $, V } from './util.js';
@@ -13,110 +14,82 @@ const CABINS = [
 const inside = (bounds, x, z) => x > bounds.minX && x < bounds.maxX && z > bounds.minZ && z < bounds.maxZ;
 const insideCabin = (x, z) => CABINS.some(cabin => inside(cabin, x, z));
 
-function createSlenderModel() {
-  const root = new THREE.Group(); root.name = 'SlenderNPC';
-  const upper = new THREE.Group(); upper.position.y = 1.16; root.add(upper);
-  const suit = new THREE.MeshStandardMaterial({ color: 0x050608, roughness: .92 });
-  const suitEdge = new THREE.MeshStandardMaterial({ color: 0x11151a, roughness: .86 });
-  const bone = new THREE.MeshStandardMaterial({ color: 0x22272b, roughness: .88 });
-  const claw = new THREE.MeshStandardMaterial({ color: 0x6e777a, roughness: .72, metalness: .08 });
-  const orange = new THREE.MeshStandardMaterial({ color: 0xd95b00, emissive: 0x401000, emissiveIntensity: .32, roughness: .8 });
-  const add = (geometry, material, parent, x = 0, y = 0, z = 0) => {
-    const object = new THREE.Mesh(geometry, material); object.position.set(x, y, z);
-    object.castShadow = false; object.receiveShadow = false; parent.add(object); return object;
-  };
-  const limb = (parent, length, topRadius, bottomRadius, material) =>
-    add(new THREE.CylinderGeometry(topRadius, bottomRadius, length, 7), material, parent, 0, -length / 2, 0);
+function createVultoModel() {
+  const root = new THREE.Group(); root.name = 'VultoNPC';
+  const actions = new Map();
+  let mixer = null, currentAction = null, currentName = '';
+  let detectTime = 0, reachTime = 0, wasHunting = false;
 
-  add(new THREE.CylinderGeometry(.31, .23, 1.05, 7), suit, upper, 0, .52, 0);
-  add(new THREE.BoxGeometry(.82, .14, .28), suitEdge, upper, 0, 1.03, .005);
-  add(new THREE.BoxGeometry(.46, .24, .3), suit, upper, 0, .05, 0);
-  const tie = add(new THREE.ConeGeometry(.055, .48, 4), orange, upper, 0, .55, .174); tie.rotation.z = Math.PI;
-  add(new THREE.CylinderGeometry(.09, .115, .24, 7), bone, upper, 0, 1.22, 0);
-
-  const head = new THREE.Group(); head.position.set(0, 1.57, .015); upper.add(head);
-  add(new THREE.BoxGeometry(.54, .66, .5), orange, head);
-  const canvas = document.createElement('canvas'); canvas.width = canvas.height = 128;
-  const g = canvas.getContext('2d'); g.imageSmoothingEnabled = false;
-  g.fillStyle = '#d95b00'; g.fillRect(0, 0, 128, 128);
-  g.fillStyle = '#321b16'; g.fillRect(8, 7, 112, 31);
-  g.fillStyle = '#e9dfc9'; g.font = 'bold 28px monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('PVC', 64, 23);
-  for (const x of [28, 89]) {
-    g.fillStyle = '#141718'; g.fillRect(x, 49, 17, 38);
-    g.fillStyle = '#353a3b'; g.fillRect(x + 3, 51, 11, 7);
-    g.fillStyle = '#eee9d7'; g.fillRect(x + 9, 52, 4, 5);
+  function play(name, fade = .12) {
+    const next = actions.get(name);
+    if (!next || currentName === name) return;
+    const previous = currentAction;
+    currentName = name; currentAction = next;
+    previous?.fadeOut(fade);
+    next.reset().setEffectiveTimeScale(1).setEffectiveWeight(1);
+    if (previous) next.fadeIn(fade);
+    next.play();
   }
-  g.fillStyle = '#1b1e20';
-  g.beginPath(); g.moveTo(34, 86); g.lineTo(94, 83); g.lineTo(90, 99); g.lineTo(80, 99); g.lineTo(77, 106); g.lineTo(50, 103); g.lineTo(46, 97); g.lineTo(37, 97); g.closePath(); g.fill();
-  g.fillStyle = '#8f5152'; g.fillRect(55, 98, 25, 9);
-  g.fillStyle = '#49251b'; g.fillRect(13, 43, 4, 18); g.fillRect(111, 66, 4, 22); g.fillRect(18, 112, 27, 3);
-  const faceTexture = new THREE.CanvasTexture(canvas); faceTexture.colorSpace = THREE.SRGBColorSpace;
-  faceTexture.magFilter = THREE.NearestFilter; faceTexture.minFilter = THREE.NearestFilter; faceTexture.generateMipmaps = false;
-  add(new THREE.PlaneGeometry(.51, .62), new THREE.MeshBasicMaterial({ map: faceTexture }), head, 0, 0, .255);
 
-  const arms = [];
-  for (const side of [-1, 1]) {
-    const shoulder = new THREE.Group(); shoulder.position.set(side * .43, 1.02, .01); upper.add(shoulder);
-    limb(shoulder, .76, .075, .06, suitEdge);
-    const elbow = new THREE.Group(); elbow.position.y = -.76; shoulder.add(elbow);
-    add(new THREE.IcosahedronGeometry(.075, 0), suitEdge, elbow);
-    limb(elbow, .82, .058, .045, bone);
-    const wrist = new THREE.Group(); wrist.position.y = -.82; elbow.add(wrist);
-    add(new THREE.IcosahedronGeometry(.072, 0), bone, wrist);
-    const palm = add(new THREE.BoxGeometry(.12, .22, .09), bone, wrist, 0, -.1, .015); palm.rotation.z = side * .12;
-    for (let finger = -1; finger <= 1; finger++) {
-      const digit = add(new THREE.CylinderGeometry(.014, .006, .3 + Math.abs(finger) * .03, 5), claw, wrist,
-        finger * .042, -.31 - Math.abs(finger) * .025, .035);
-      digit.rotation.z = side * (.09 + finger * .045); digit.rotation.x = -.12 + Math.abs(finger) * .08;
+  new GLTFLoader().load('./assets/Vulto.glb', gltf => {
+    const model = gltf.scene;
+    model.name = 'VultoModel';
+    model.scale.setScalar(.86);
+    model.traverse(object => {
+      if (!object.isMesh) return;
+      object.castShadow = true;
+      object.receiveShadow = true;
+      object.frustumCulled = true;
+    });
+    root.add(model);
+    mixer = new THREE.AnimationMixer(model);
+    for (const clip of gltf.animations) actions.set(clip.name, mixer.clipAction(clip));
+    for (const name of ['Detect', 'Reach']) {
+      const action = actions.get(name);
+      if (!action) continue;
+      action.setLoop(THREE.LoopOnce, 1);
+      action.clampWhenFinished = true;
     }
-    arms.push({ shoulder, elbow, wrist, side });
-  }
+    play('Idle', 0);
+    root.userData.loaded = true;
+  }, undefined, error => {
+    root.userData.loadError = error;
+    console.error('Could not load Vulto.glb', error);
+  });
 
-  const legs = [];
-  for (const side of [-1, 1]) {
-    const hip = new THREE.Group(); hip.position.set(side * .15, 1.2, 0); root.add(hip);
-    limb(hip, .63, .105, .085, suit);
-    const knee = new THREE.Group(); knee.position.y = -.63; hip.add(knee);
-    add(new THREE.IcosahedronGeometry(.092, 0), suit, knee);
-    limb(knee, .61, .082, .065, suitEdge);
-    const foot = add(new THREE.BoxGeometry(.16, .1, .34), suitEdge, knee, 0, -.62, .1); foot.rotation.x = -.04;
-    legs.push({ hip, knee, side });
-  }
-
-  let phase = 0;
   function update(dt, state) {
-    const moving = !!state.moving, hunting = !!state.hunting;
-    const pace = hunting ? 10.8 : 4.8;
-    if (moving) phase += dt * pace;
-    else phase += dt * .8;
-    const stride = Math.sin(phase), step = Math.cos(phase);
-    const amount = moving ? (hunting ? .82 : .42) : .025;
-    upper.position.y = 1.16 + (moving ? Math.abs(step) * (hunting ? .045 : .022) : Math.sin(state.t * .9) * .012);
-    upper.rotation.x = hunting ? .16 + Math.abs(stride) * .035 : .025;
-    upper.rotation.z = moving ? stride * (hunting ? .035 : .018) : Math.sin(state.t * .45) * .012;
-    head.rotation.x = hunting ? -.13 + Math.abs(stride) * .04 : Math.sin(state.t * .55) * .035;
-    head.rotation.y = hunting ? -stride * .055 : Math.sin(state.t * .33) * .08;
-    legs.forEach(({ hip, knee, side }) => {
-      const wave = stride * side;
-      hip.rotation.x = wave * amount;
-      knee.rotation.x = Math.max(0, -wave) * (hunting ? .72 : .38);
-      hip.rotation.z = -side * .025;
-    });
-    arms.forEach(({ shoulder, elbow, wrist, side }, index) => {
-      const counter = Math.sin(phase + index * Math.PI);
-      shoulder.rotation.x = hunting ? -.48 + counter * .22 : -.16 + counter * amount * .22;
-      shoulder.rotation.z = side * (hunting ? .34 : .27) + Math.sin(state.t * .7 + index) * .025;
-      elbow.rotation.x = hunting ? -.36 + Math.abs(counter) * .2 : -.14;
-      elbow.rotation.z = -side * (hunting ? .5 : .42);
-      wrist.rotation.x = -.12 + Math.sin(state.t * 2.1 + index) * .08;
-      wrist.rotation.z = side * .14;
-    });
+    if (!mixer) return;
+    const hunting = !!state.hunting;
+    if (hunting && !wasHunting && reachTime <= 0) {
+      detectTime = actions.get('Detect')?.getClip().duration || 1.5;
+    } else if (!hunting) {
+      detectTime = 0;
+    }
+
+    let animation;
+    if (reachTime > 0) animation = 'Reach';
+    else if (hunting && detectTime > 0) animation = 'Detect';
+    else if (hunting) animation = 'Run';
+    else animation = state.moving ? 'Walk' : 'Idle';
+    play(animation);
+    mixer.update(dt);
+
+    reachTime = Math.max(0, reachTime - dt);
+    detectTime = Math.max(0, detectTime - dt);
+    wasHunting = hunting;
   }
-  return { root, update };
+
+  function reach() {
+    reachTime = actions.get('Reach')?.getClip().duration || 1;
+    detectTime = 0;
+    play('Reach');
+  }
+
+  return { root, update, reach, get animation() { return currentName; } };
 }
 
 export function initNPC() {
-  const avatar = createSlenderModel();
+  const avatar = createVultoModel();
   avatar.root.visible = false; S.scene.add(avatar.root);
   const target = V(62, 0, -8);
   const state = { target, yaw: Math.PI, targetYaw: Math.PI, moving: false, mode: 'hidden', revision: -1, ready: false };
@@ -137,6 +110,7 @@ export function initNPC() {
   }
 
   function onGameOver(message) {
+    avatar.reach();
     if (message.playerId !== S.netId) return;
     S.mode = 'gameover';
     returnToLodge();
@@ -159,7 +133,7 @@ export function initNPC() {
       S.player.walkTarget = null; S.player.onArrive = null; S.player.state = 'walk';
     }
     // Clear the server-side death timer and publish the safe lodge position now,
-    // so other players never see the caught avatar standing beside Slender.
+    // so other players never see the caught avatar standing beside Vulto.
     S.multiplayer?.respawnNPC();
   }
 
