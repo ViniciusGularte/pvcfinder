@@ -4,23 +4,21 @@ const peers=new Map(),onlineParts=[]
 let ws,myId,boneNames,latest,lastMove=0,chatting=false,joints,chatTimer,playerCount=0
 station.online=false
 const sendLive=m=>{if(ws?.readyState===1&&myId)ws.send(JSON.stringify(m))}
-let whisperBuffer,lastWhisper=-Infinity,lastRunWhisper=-Infinity
+let whisperBuffer,lastWhisper=-Infinity
 async function prepareWhisper(){
  try{
   const response=await fetch('whisper.mp3')
   if(response.ok)whisperBuffer=await audio.decodeAudioData(await response.arrayBuffer())
  }catch{ /* The visual game and regular sounds remain available. */ }
 }
-function playWhisper(kind){
+function playCardWhisper(){
  if(!whisperBuffer||document.hidden||audio.state!=='running')return
  const t=audio.currentTime
- if(t-lastWhisper<2.5||(kind==='run'&&t-lastRunWhisper<10))return
+ if(t-lastWhisper<2.5)return
  lastWhisper=t
- if(kind==='run')lastRunWhisper=t
  const source=audio.createBufferSource(),gain=audio.createGain()
  source.buffer=whisperBuffer
- source.playbackRate.value=kind==='card'?1:kind==='door'?1.06:1.12
- gain.gain.value=kind==='card'?.12:kind==='door'?.095:.075
+ gain.gain.value=.12
  source.connect(gain).connect(audio.destination)
  source.start()
 }
@@ -40,7 +38,7 @@ function joinVillage(nick){
  }
  ws.onmessage=ev=>{
   const m=JSON.parse(ev.data)
-  if(m.type==='whisper'){playWhisper(m.kind);return}
+  if(m.type==='whisper'){if(m.kind==='card')playCardWhisper();return}
   if(m.type==='hello'){if(audio)prepareWhisper();mapAdmin=m.admin===true;myId=m.id;p.fromArray(m.pos);boneNames=m.bones;return}
   if(m.type==='line'){chatLine(m);return}
   if(m.type==='teleported'){

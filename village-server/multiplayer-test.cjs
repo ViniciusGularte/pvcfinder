@@ -34,6 +34,7 @@ async function run(){
  v.pos.set(-1,0,180.32);u.pos.set(.82,0,176.24)
  a.msg({type:'radio'});await until(()=>d.world.radio>0)
  await until(()=>f.world.doors[0][0]===0)
+ assert(!clients.some(s=>s.inbox.some(m=>m.type==='whisper')))
  u.pos.set(-206,0,93.4);v.pos.copy(u.pos)
  a.msg({type:'card',i:1});b.msg({type:'card',i:1})
  await until(()=>a.bag?.cards.includes(1)&&b.bag?.cards.includes(1))

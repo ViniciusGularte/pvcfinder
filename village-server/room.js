@@ -77,7 +77,6 @@
   if(grab?.id===id)release()
   if(focus===id){focus=null;resumePatrol()}
  }
- const whisper=(u,kind)=>u.send({type:'whisper',kind})
  const occupiedByAnyone=d=>[...people.values()].some(u=>occupied(d,u.pos))
  function action(u,m){
   if(clock<u.stun)return
@@ -103,7 +102,7 @@
     for(let k=1,N=Math.ceil(d/.1);ok&&k<=N;k++)ok=step(u.pos.x+(m.x-u.pos.x)*k/N,u.pos.z+(m.z-u.pos.z)*k/N)
     if(!ok){u.send({type:'correct',pos:u.pos.toArray()});return}
     u.credit-=d
-    if(m.run&&d>.1&&hearOrwell('run',p.x,p.z,26))whisper(u,'run')
+    if(m.run&&d>.1)hearOrwell('run',p.x,p.z,26)
    }
    u.pos.copy(p)
    if(Number.isInteger(m.pose)&&m.pose>=0&&m.pose<=5){
@@ -120,7 +119,7 @@
    if(!d.open&&!insideRelease(d,p)){
     if(d.type==='cabin'&&!u.master||d.type==='manor'&&!u.manor||d.type==='bunker'&&d.spec.pin!==m.pin)return
    }
-   if(setDoor(d,!!m.open))whisper(u,'door')
+   setDoor(d,!!m.open)
   }
   if(m.type==='key'){
    const b=vault(p.x,p.z)
@@ -130,7 +129,7 @@
    const r=shift.records[i]
    if(!r||u.cards.has(i)||u.saved.has(i))return
    const item=items.find(o=>o.card===i)
-   if(item?.canRead()){u.cards.add(i);cardSignal(i);sendBag(u);whisper(u,'card')}
+   if(item?.canRead()){u.cards.add(i);cardSignal(i);sendBag(u);u.send({type:'whisper',kind:'card'})}
   }
   if(m.type==='deposit'&&inBedroom()&&near(5.71,174.155,3)){
    u.cards.forEach(id=>u.saved.add(id));u.cards.clear();if(u.saved.size===12&&!u.code)u.code=reward(u.name);sendBag(u)
@@ -144,9 +143,7 @@
   clock+=dt;elapsed=clock
   const users=[...people.values()]
   for(const u of users)u.credit=Math.min(2,u.credit+dt*7.65)
-  tickDoors(dt,users.map(u=>u.pos),d=>{
-   for(const u of users)if(Math.hypot(u.pos.x-d.x,u.pos.y,u.pos.z-d.z)<5)whisper(u,'door')
-  })
+  tickDoors(dt,users.map(u=>u.pos))
   for(const d of village.doors){
    d.slide=T.MathUtils.clamp(d.slide+(d.open?1:-1)*dt*2.25,0,1);d.collider.disabled=d.open&&d.slide>.97
   }

@@ -331,7 +331,6 @@ function hearOrwell(kind,x,z,radius){
  const goal=kind==='door'?[x,z+2.14]:[x,z]
  e.signal={id:-1,kind,goal}
  e.hearDelay=2.6
- return true
 }
 function windowVisit(h){
  const e=enemy,q=e.root.position
