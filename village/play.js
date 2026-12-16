@@ -1,3 +1,4 @@
+let firstRender=true
 let tv,radioOn=false,tvOn=false,sitting=null,mode='title',yaw=0,pitch=0,target=null,elapsed=0,walkTime=0,toastTime=0,foot=0
 const p=new V(0,0,180.32),keys=new Set(),collected=new Set()
 let audio,vol,dialLamp,tvBuffer,staticSource
@@ -88,7 +89,7 @@ function chooseEmote(n){
  play();gesture(n)
 }
 function key(k){
- if(mode==='title'){if(k==='Enter')startShift();return}
+ if(mode==='title'){if($('title').inert)return;if(k==='Enter')startShift();return}
  if(mode==='caught')return
  if(mode==='keypad'){pad(k.replace(/^(Digit|Numpad)/,''));return}
  if(mode==='desktop'){if(k==='Escape')closePC();return}
@@ -225,7 +226,12 @@ function frame(now){
  if(now-lastTV>83){lastTV=now;let t=tv.material.map,c=t.image.getContext('2d');c.fillStyle='#171e1d';c.fillRect(0,0,192,144)
  if(tvOn){let a=c.createImageData(192,144);for(let k=0;k<a.data.length;k+=4){let v=rand()*207;a.data.set([v,v+10,v+3,255],k)}c.putImageData(a,0,0);c.fillStyle='#12211ddd';c.fillRect(32,55,128,27);c.fillStyle='#e1ecd9';c.font='14px monospace';c.fillText('NO SIGNAL',57,73)}
  t.needsUpdate=true}
- villageFrame(dt);updateNight();animatePose(dt);renderer.render(scene,camera);requestAnimationFrame(frame)
+ villageFrame(dt);updateNight();animatePose(dt);renderer.render(scene,camera)
+ if(firstRender){
+  firstRender=false
+  requestAnimationFrame(revealVillage)
+ }
+ requestAnimationFrame(frame)
 }
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)})
 requestAnimationFrame(frame)
