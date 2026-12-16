@@ -54,3 +54,13 @@ Durante 2,85 segundos o servidor bloqueia o movimento da vítima e mantém o mes
 ### Nerchius Brizius
 
 Sete gravuras em dist/nerchius.js. Inspecione com F ou Use nas cabanas Pines, Quarry e Marsh, no segundo andar da Manor e nos bunkers 01, 02 e 03. Os relatos são uma adaptação original inspirada no verbete enviado da Peaceful Vanilla Club Wiki. A leitura é opcional e não pausa o servidor. Para atualizar a versão Multiplayer 10 sem alterar o servidor, copie dist/index.html e dist/nerchius.js para o mesmo diretório dist. Com Docker, reconstrua a imagem.
+
+## Histórico de entradas
+
+O serviço systemd usa Node 24 e grava o apelido e o instante de cada entrada aceita em `/var/lib/pvc-village/joins.sqlite`. Cada reconexão gera uma nova linha. Os horários são armazenados em milissegundos Unix e exibidos no horário de Brasília. Sem `STATE_DIRECTORY`, o registro fica desativado.
+
+Para ver as 50 entradas mais recentes na VPS, execute
+
+```sh
+sudo /opt/pvc-village/runtime/node_modules/node-linux-x64/bin/node /opt/pvc-village/village-server/joins.cjs 50
+```

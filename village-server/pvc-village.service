@@ -4,6 +4,8 @@ After=network.target
 
 [Service]
 DynamicUser=yes
+StateDirectory=pvc-village
+StateDirectoryMode=0700
 WorkingDirectory=/opt/pvc-village/village-server
 Environment=HOST=127.0.0.1 PORT=8081 VILLAGE_ORIGIN=https://pvcstorefinder.vercel.app
 ExecStart=/opt/pvc-village/runtime/node_modules/node-linux-x64/bin/node server.cjs

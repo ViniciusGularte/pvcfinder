@@ -18,6 +18,11 @@ const server=http.createServer((req,res)=>{
  fs.createReadStream(src).on('error',()=>res.destroy()).pipe(res)
 })
 const wss=new WebSocketServer({server,path:'/live',maxPayload:2048,perMessageDeflate:false})
+let joinLog
+if(process.env.STATE_DIRECTORY){
+ joinLog=require('./joins.cjs')(process.env.STATE_DIRECTORY)
+ server.on('close',()=>joinLog.close())
+}
 let count=0
 function broadcast(obj){
  const data=JSON.stringify(obj)
@@ -40,6 +45,8 @@ wss.on('connection',(s,req)=>{
    const id=++count,name=m.nick||'Guest_'+id
    if([...room.people.values()].some(u=>u.name.toLowerCase()===name.toLowerCase()))return s.close(1008,'Nickname taken')
    s.user=room.join(id,name,data=>{if(s.readyState===1)s.send(JSON.stringify(data))},name.toLowerCase()==='sr_dbage'&&isAdmin(m.admin))
+   try{joinLog?.record(name)}
+   catch(err){console.error('Could not record Village join',err.code)}
    broadcast({type:'line',text:name+' joined'});return
   }
   if(m.type==='chat'){
