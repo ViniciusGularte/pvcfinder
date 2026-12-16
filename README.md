@@ -35,7 +35,6 @@ Observacao:
 - O antigo GRV Eye permanece no repositorio apenas como arquivo historico. O
   servico de producao esta desabilitado e o PVC Finder nao consulta mais seus
   endpoints de visitas, rankings ou restocks.
-- O lobby resolve skins pelo proprio servidor leve em `/lobby/skin/:name`.
 
 Texturas dos itens:
 
