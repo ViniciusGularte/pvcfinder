@@ -8,13 +8,18 @@ const {server,room,wss}=require('./server.cjs')
 async function test(){
  server.listen(0,'127.0.0.1')
  await once(server,'listening')
- for(const admin of [null,'1','0'.repeat(64),key]){
+ for(const [admin,nick,allowed] of [[null,'sr_dbage',false],['0'.repeat(64),'sr_dbage',false],[key,'Other',false],[key,'sr_dbage',true]]){
   const s=new WebSocket('ws://127.0.0.1:'+server.address().port+'/live')
   const send=m=>s.send(JSON.stringify(m))
   await once(s,'open')
-  send({type:'join',nick:'Player'+room.people.size,admin})
+  let bag
+  s.on('message',data=>{
+   const m=JSON.parse(data)
+   if(m.type==='bag')bag=m
+  })
+  send({type:'join',nick,admin})
   const hello=JSON.parse((await once(s,'message'))[0])
-  assert.equal(hello.admin,admin===key)
+  assert.equal(hello.admin,allowed)
   const replies=[]
   const done=new Promise(resolve=>s.on('message',data=>{
    const m=JSON.parse(data)
@@ -24,8 +29,15 @@ async function test(){
   for(let index=-1;index<=14;index++)send({type:'teleport',index,admin:true})
   send({type:'chat',text:'done'})
   await done
-  assert.equal(replies.length,admin===key?14:0)
-  if(admin!==key)assert.deepEqual(room.people.get(hello.id).pos.toArray(),hello.pos)
+  assert.equal(replies.length,allowed?14:0)
+  if(allowed){
+   assert.deepEqual([...bag.saved].sort((a,b)=>a-b),Array.from({length:12},(_,i)=>i))
+   assert.match(bag.code,/^PVC-/)
+  }else{
+   assert.equal(room.people.get(hello.id).saved.size,0)
+   assert.equal(bag,undefined)
+  }
+  if(!allowed)assert.deepEqual(room.people.get(hello.id).pos.toArray(),hello.pos)
   s.close();await once(s,'close')
  }
  console.log('Map permissions and 14 destinations passed')

@@ -764,6 +764,38 @@
         min-width: 0;
       }
 
+      .village-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        min-height: 38px;
+        padding: 0 12px;
+        color: #ffd699;
+        font-size: 10px;
+        white-space: nowrap;
+        text-decoration: none;
+        background: linear-gradient(#48203c, #210f25);
+        border: 1px solid #ef823a;
+        box-shadow: inset 0 -3px #872e16, 0 0 14px #ff721927;
+        text-shadow: 0 2px #561f17;
+      }
+      .village-link svg { filter: drop-shadow(0 0 5px #ff760366); }
+      .village-link:hover, .village-link:focus-visible {
+        background: #57214a;
+        color: #fff1c1;
+        box-shadow: inset 0 -3px #b73d16, 0 0 16px #ff822b66;
+      }
+      @media (max-width: 850px) {
+        .header-status .updated-text, .brand .brand-label, .brand .brand-separator { display: none; }
+      }
+      @media (max-width: 520px) {
+        .header-status .live-indicator { display: none; }
+        .village-link { padding: 0 8px; gap: 6px; font-size: 9px; }
+      }
+      @media (max-width: 390px) {
+        .refresh-button .refresh-copy { display: none; }
+      }
+
       .live-indicator {
         display: flex;
         align-items: center;
@@ -3435,6 +3467,16 @@
           </div>
 
           <div class="header-status">
+            <a class="village-link pixel-font" href="/village/">
+              <svg viewBox="0 0 16 16" width="24" height="24" shape-rendering="crispEdges" aria-hidden="true">
+                <path fill="#97b447" d="M7 5V2h2V1h2v2H9v2z"/>
+                <path fill="#dc5615" d="M3 4h10v1h2v2h1v5h-2v2h-3v1H5v-1H2v-2H0V7h1V5h2z"/>
+                <path fill="#ff9227" d="M4 4h3V3h2v1h3v2h2v6h-2v1H4v-1H2V6h2z"/>
+                <path fill="#331126" d="M3 6h1v1h2v2H3zm10 0h-1v1h-2v2h3zM7 8h2v2H7zm-4 2h2v1h2v1h2v-1h2v-1h2v2h-2v1H5v-1H3z"/>
+                <path fill="#ffe477" d="M4 8h1v1H4zm7 0h1v1h-1z"/>
+              </svg>
+              PVC VILLAGE
+            </a>
             <div class="live-indicator pixel-font">
               <span class="live-dot" aria-hidden="true"></span>
               <span>LIVE</span>

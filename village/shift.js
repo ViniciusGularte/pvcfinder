@@ -210,9 +210,17 @@ async function openPC(deposited=false){
   return cell
  }))
  $('reward').textContent=deposited===true?'Cards saved for this session.':'Deposit all 12 cards to unlock the code.'
+ $('claim').hidden=true
  $('copyCode').hidden=true
  if(shift.saved.size===12){
-  try{$('reward').textContent=await getReward();$('copyCode').hidden=false}
+  try{
+   const code=await getReward()
+   if(code){
+    $('reward').textContent=code
+    $('claim').hidden=false
+    $('copyCode').hidden=false
+   }
+  }
   catch{$('reward').textContent='Use HTTPS or localhost to generate your code.'}
  }
 }

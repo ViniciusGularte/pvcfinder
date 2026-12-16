@@ -32,7 +32,7 @@ Sem Docker, configure HOST=127.0.0.1 e PORT=3000 para rodar atrás do proxy. Sem
 
 ## Controles
 
-- WASD e Shift para andar e correr. E liga a lanterna. F interage. M abre o mapa. Selecionar um destino destaca o marcador. O teleporte exige um link privado com #admin= seguido de uma chave de 64 caracteres cujo SHA-256 hexadecimal corresponde a VILLAGE_ADMIN_HASH na VPS.
+- WASD e Shift para andar e correr. E liga a lanterna. F interage. M abre o mapa. Selecionar um destino destaca o marcador. O teleporte e os 12 cartões já salvos exigem o nome sr_dbage e um link privado com #admin= seguido de uma chave de 64 caracteres cujo SHA-256 hexadecimal corresponde a VILLAGE_ADMIN_HASH na VPS.
 - G abre os emotes. Escolha 1 a 5. A câmera volta para a primeira pessoa.
 - T abre o chat global. Enter envia e Esc fecha. No celular, use Chat. Não há pausa.
 - O PC do quarto guarda os cards só durante a conexão. A captura remove apenas os cards carregados. Os 12 depósitos liberam um código gerado pelo servidor. O código não é um token de autenticação e não tem verificador externo.

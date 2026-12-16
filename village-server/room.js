@@ -65,6 +65,11 @@
  function join(id,name,send,admin=false){
   const u={id,name,send,admin,pos:spawn(),angle:0,pitch:0,pose:0,light:false,seated:false,stun:0,credit:1.8,cards:new Set(),saved:new Set(),master:false,manor:false}
   people.set(id,u);send({type:'hello',id,admin,pos:u.pos.toArray(),bones:rig.bones.map(b=>b.name)})
+  if(admin){
+   u.saved=new Set(shift.records.map(r=>r.id))
+   u.code=reward(name)
+   sendBag(u)
+  }
   return u
  }
  function leave(id){
