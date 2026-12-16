@@ -42,8 +42,16 @@ async function run(){
  e.root.position.set(0,0,-184);e.root.rotation.y=Math.PI/2;e.search=null;e.signal=null;e.route=[];e.tree=null;e.returning=false;e.patrolling=true
  u.pos.set(14,0,-184);w.pos.set(18,0,-184)
  await until(()=>d.world.target===u.id)
- w.pos.set(4,0,-184);await wait(230);assert.equal(d.world.target,u.id)
- assert.equal(f.world.target,u.id)
+ w.pos.set(-6,0,-184) // closer but behind Orwell
+ await wait(140);assert.equal(d.world.target,u.id)
+ await until(()=>d.world.state==='Run')
+ w.pos.set(9,0,-184)
+ await until(()=>d.world.target===w.id&&f.world.target===w.id)
+ assert.equal(d.world.state,'Run')
+ u.pos.copy(w.pos)
+ await wait(120);assert.equal(d.world.target,w.id)
+ u.pos.set(6,0,-184);w.pos.set(18,0,-184)
+ await until(()=>d.world.target===u.id&&f.world.target===u.id)
  await until(()=>clients.slice(0,10).every(s=>s.world.grab?.id===u.id&&s.world.grab.t>1.5))
  assert(d.world.players[0].pos[1]>1.5&&!a.caught)
  await until(()=>d.world.grab?.scale<.1)

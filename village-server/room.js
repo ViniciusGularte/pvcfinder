@@ -139,12 +139,20 @@
   const q=e.root.position
   let chosen=people.get(focus)
   if(chosen&&coord(chosen.pos.x,chosen.pos.z)){focus=null;chosen=null;resumePatrol()}
-  if(!chosen){
+  // Keep the current target on ties and finish a committed reach.
+  if(!chosen||e.state!=='Reach'){
    const sorted=users.slice().sort((a,b)=>a.pos.distanceToSquared(q)-b.pos.distanceToSquared(q))
-   chosen=sorted.find(u=>{
-    if(u.stun>clock||coord(u.pos.x,u.pos.z))return false
-    select(u);return canSeePlayer()
-   })||sorted[0]
+   const limit=chosen?chosen.pos.distanceToSquared(q):Infinity
+   for(const u of sorted){
+    if(u.pos.distanceToSquared(q)>=limit)break
+    if(u.stun>clock||coord(u.pos.x,u.pos.z))continue
+    select(u)
+    if(!canSeePlayer())continue
+    if(chosen){e.route=[];e.next=0}
+    chosen=u
+    break
+   }
+   chosen??=sorted[0]
   }
   select(chosen);hunt(dt)
   if(grab){focus=grab.id;devour();return}

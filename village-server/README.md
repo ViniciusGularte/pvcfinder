@@ -43,7 +43,7 @@ Sem Docker, configure HOST=127.0.0.1 e PORT=3000 para rodar atrás do proxy. Sem
 - server.cjs serve os arquivos e gerencia conexões, chat e limite da sala. O chat mantém até 32 linhas na interface e não é gravado no servidor.
 - world-server.cjs carrega colisões, IA e animações do GLB sem renderizar o mapa. room.js simula o mundo a 30 Hz. O servidor envia até 15 atualizações por segundo, incluindo transformações dos membros do Orwell. A distância visual entre clientes depende da latência.
 - dist/online.js interpola a posição dos jogadores e do Orwell. O jogador local prevê o próprio movimento. O servidor verifica deslocamento e colisões. É um protótipo para amigos e não inclui antitrapaça completo, fila de reconexão ou moderação.
-- Orwell escolhe um jogador visível e mantém o alvo durante a perseguição. Perder contato por mais de quatro segundos, entrar em abrigo, desconectar ou ser capturado libera o alvo. Ruído, luz e cards competem pela atenção dele.
+- Orwell troca de alvo ao detectar outro jogador mais próximo durante a perseguição. Em caso de empate, durante o bote e na captura, mantém o alvo atual. Perder contato por mais de quatro segundos, entrar em abrigo, desconectar ou ser capturado libera o alvo. Ruído, luz e cards competem pela atenção dele.
 - Portas, rádio, TV, interruptores e carinho no Merlin são compartilhados. As pistas dos quadros, suas telas, a câmera, as chaves e os cards são pessoais. Os efeitos visuais e sons são reproduzidos localmente. A versão sem WebGL usa iluminação simplificada.
 - multiplayer-test.cjs abre dez clientes WebSocket locais e simula posições de teste no servidor. check.cjs e card-test.cjs verificam física, IA e progresso individual.
 
