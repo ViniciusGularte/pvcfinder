@@ -221,6 +221,56 @@ $('copyCode').onclick=async()=>{
  try{await navigator.clipboard.writeText(shift.code);$('copyCode').textContent='Copied'}
  catch{const r=document.createRange();r.selectNodeContents($('reward'));getSelection().removeAllRanges();getSelection().addRange(r)}
 }
+const skinCache=new Map()
+function loadSkin(nick){
+ const key=nick.toLowerCase()
+ if(skinCache.has(key))return skinCache.get(key)
+ const pending=(async()=>{
+  for(const host of ['mc-heads.net','minotar.net']){
+   try{
+    const res=await fetch('https://'+host+'/skin/'+encodeURIComponent(nick),{
+     referrerPolicy:'no-referrer',signal:AbortSignal.timeout(6000)
+    })
+    if(!res.ok)continue
+    const im=await createImageBitmap(await res.blob())
+    if(im.width===64&&(im.height===64||im.height===32))return im
+    im.close()
+   }catch{ /* Try the next provider. */ }
+  }
+  skinCache.delete(key)
+  return null
+ })()
+ if(skinCache.size>=32)skinCache.delete(skinCache.keys().next().value)
+ skinCache.set(key,pending)
+ return pending
+}
+
+function setupSkinPreview(){
+ const input=$('nick'),help=$('nickHelp'),initial=help.textContent
+ let timer
+ input.addEventListener('input',()=>{
+  clearTimeout(timer)
+  input.style.backgroundImage=''
+  help.textContent=initial
+  const nick=input.value.trim()
+  if(!/^\w{1,16}$/.test(nick))return
+  timer=setTimeout(async()=>{
+   help.textContent='Loading skin…'
+   const im=await loadSkin(nick)
+   if(input.value.trim()!==nick)return
+   if(!im){help.textContent='Skin unavailable · Local outfit';return}
+   const face=document.createElement('canvas')
+   face.width=face.height=24
+   const ctx=face.getContext('2d')
+   ctx.imageSmoothingEnabled=false
+   for(const x of [8,40])ctx.drawImage(im,x,8,8,8,0,0,24,24)
+   input.style.backgroundImage='url('+face.toDataURL()+')'
+   help.textContent='Skin loaded · Up to 10 players'
+  },500)
+ })
+}
+setupSkinPreview()
+
 function buildAvatar(nick,rig=shift,skin=null,remote=false){
  const model=rig.model=new T.Group();scene.add(model);model.visible=false
  const map=tex(64,64,c=>{
@@ -252,10 +302,11 @@ function buildAvatar(nick,rig=shift,skin=null,remote=false){
  if(skin)return rig
  if(!remote){const fill=new T.PointLight(0xffdfb1,4,4);fill.position.set(0,1.2,1.4);model.add(fill)}
  if(!nick)return
- const im=new Image();im.crossOrigin='anonymous';im.referrerPolicy='no-referrer'
- im.onerror=()=>!remote&&say('Skin unavailable · Using local outfit')
- im.onload=()=>{
-  if(!im.width||im.width<64||im.height<32)return im.onerror()
+ loadSkin(nick).then(im=>{
+  if(!im){
+   if(!remote)say('Skin unavailable · Using local outfit')
+   return
+  }
   const c=map.image.getContext('2d');c.imageSmoothingEnabled=false
   c.clearRect(0,0,64,64);c.drawImage(im,0,0,64,im.width===im.height?64:32)
   const layer=(x,y,w,h,a,b)=>c.drawImage(map.image,x,y,w,h,a,b,w,h)
@@ -265,8 +316,7 @@ function buildAvatar(nick,rig=shift,skin=null,remote=false){
    layer(0,48,16,16,16,48);layer(48,48,16,16,32,48)
   }else{layer(0,16,16,16,16,48);layer(40,16,16,16,32,48)}
   map.userData.refreshPrint=true;map.needsUpdate=true
- }
- im.src='https://mc-heads.net/skin/'+encodeURIComponent(nick)
+ })
 }
 function gesture(n){
  if(mode!=='hud'||!shift.model||sitting)return
