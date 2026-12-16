@@ -171,7 +171,7 @@ function useDoor(d){
  village.active=d;village.input='';$('station').textContent=d.spec.name+' / ACCESS'
  $('response').textContent='Enter '+d.spec.pin.length+' digits';refreshPad();modeTo('keypad');return
  }
- setDoor(d,!d.open);tone(d.open?190:80,d.open?57:37,.18,.42)
+ setDoor(d,!d.open)
 }
 function refreshPad(){$('access').textContent=village.input.padEnd(village.active.spec.pin.length,'_')}
 function pad(v){

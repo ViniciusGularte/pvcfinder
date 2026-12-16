@@ -22,6 +22,26 @@ function playCardWhisper(){
  source.connect(gain).connect(audio.destination)
  source.start()
 }
+const doorSounds=new Map()
+async function loadDoorSound(name){
+ try{
+  const res=await fetch(name+'.mp3')
+  if(res.ok)doorSounds.set(name,await audio.decodeAudioData(await res.arrayBuffer()))
+ }catch{ /* Door movement still works without audio. */ }
+}
+function playDoorSound(d){
+ const steel=d.type==='bunker'
+ const buffer=doorSounds.get((steel?'steel':'wood')+(d.open?'-open':'-close'))
+ if(!buffer||document.hidden||audio.state!=='running')return
+ const distance=Math.hypot(p.x-d.x,p.y,p.z-d.z)
+ const range=steel?16:12
+ if(distance>=range)return
+ const source=audio.createBufferSource(),gain=audio.createGain()
+ source.buffer=buffer
+ gain.gain.value=.16*(1-distance/range)**2
+ source.connect(gain).connect(audio.destination)
+ source.start()
+}
 function joinVillage(nick){
  ws=new WebSocket(location.hostname==='pvcstorefinder.vercel.app'
    ? 'wss://api.theyasked.co/village/live'
@@ -39,7 +59,11 @@ function joinVillage(nick){
  ws.onmessage=ev=>{
   const m=JSON.parse(ev.data)
   if(m.type==='whisper'){if(m.kind==='card')playCardWhisper();return}
-  if(m.type==='hello'){if(audio)prepareWhisper();mapAdmin=m.admin===true;myId=m.id;p.fromArray(m.pos);boneNames=m.bones;return}
+  if(m.type==='hello'){if(audio){
+    prepareWhisper()
+    for(const name of ['wood-open','wood-close','steel-open','steel-close'])loadDoorSound(name)
+   }
+   mapAdmin=m.admin===true;myId=m.id;p.fromArray(m.pos);boneNames=m.bones;return}
   if(m.type==='line'){chatLine(m);return}
   if(m.type==='teleported'){
    p.fromArray(m.pos);yaw=m.angle;pitch=0;sitting=null;shift.pose=0
@@ -75,7 +99,11 @@ function joinVillage(nick){
   const distCat=a=>Math.hypot(a.pos[0]-1.55,a.pos[2]-178.55)
   aimCat=new V().fromArray(m.players.reduce((best,a)=>distCat(a)<distCat(best)?a:best).pos)
   if(playerCount!==m.players.length){playerCount=m.players.length;$('count').textContent=playerCount+'/10'}
-  m.doors.forEach(([open,remaining,slide],i)=>Object.assign(village.doors[i],{open:!!open,remaining,slide}))
+  m.doors.forEach(([open,remaining,slide],i)=>{
+   const d=village.doors[i],changed=d.open!==!!open
+   Object.assign(d,{open:!!open,remaining,slide})
+   if(prev&&changed)playDoorSound(d)
+  })
   tvOn=m.tv;station.offset=m.now-Date.now();tune(m.radio)
   remoteSwitches.forEach((set,i)=>set(!!(m.lights&(1<<i))))
   if(prev&&m.pet!==prev.pet)items.find(it=>it.cat).act()
