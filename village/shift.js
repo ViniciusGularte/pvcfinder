@@ -226,10 +226,10 @@ function loadSkin(nick){
  const key=nick.toLowerCase()
  if(skinCache.has(key))return skinCache.get(key)
  const pending=(async()=>{
-  for(const host of ['mc-heads.net','minotar.net']){
+  for(const prefix of ['/api/skin/?name=','https://minotar.net/skin/']){
    try{
-    const res=await fetch('https://'+host+'/skin/'+encodeURIComponent(nick),{
-     referrerPolicy:'no-referrer',signal:AbortSignal.timeout(6000)
+    const res=await fetch(prefix+encodeURIComponent(key),{
+     referrerPolicy:'no-referrer',signal:AbortSignal.timeout(8000)
     })
     if(!res.ok)continue
     const im=await createImageBitmap(await res.blob())
