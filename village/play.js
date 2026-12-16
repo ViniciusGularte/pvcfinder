@@ -80,7 +80,18 @@ function inspect(title,copy,src){
  $('art').hidden=!src;if(src)$('art').src=src
  modeTo('inspect')
 }
-function readNote(name,code){if(code.includes('_'))collected.add(code);$('digits').textContent=code;$('source').textContent=name+'  /  fragment';modeTo('note')}
+const inspectedCodes=new Map()
+function readNote(name,code){
+ if(code.includes('_'))collected.add(code)
+ else inspectedCodes.set(name,code)
+ $('digits').textContent=code
+ $('source').textContent=name+'  /  '+(code.includes('_')?'fragment':'code')
+ modeTo('note')
+}
+function mapClues(){
+ const tunnel=[0,1,2,3,4,5].map(i=>[...collected].find(s=>s[i]!=='_')?.[i]||'_').join('')
+ return ['Tunnel　'+tunnel,...Array.from(inspectedCodes,([name,code])=>name+'　'+code)].join('\n')
+}
 function sit(x,z){
  sitting=p.clone();p.set(x,0,z);yaw=pitch=0
 }
@@ -202,7 +213,7 @@ function drawMap(){
  dest.forEach((_,i)=>{if(i!==markedPlace)marker(i)})
  if(markedPlace>=0)marker(markedPlace)
  c.translate(p.x,p.z);c.rotate(-yaw);c.fillStyle='#ce3d1a';c.beginPath();c.moveTo(0,-16);c.lineTo(10,11);c.lineTo(0,6);c.lineTo(-10,11);c.closePath();c.fill();c.strokeStyle='white';c.lineWidth=2;c.stroke();c.restore()
- $('clues').textContent='Tunnel　'+[0,1,2,3,4,5].map(i=>[...collected].find(s=>s[i]!=='_')?.[i]||'_').join('')
+ $('clues').textContent=mapClues()
 }
 function move(dt){
  let speed=(keys.has('ShiftLeft')||keys.has('ShiftRight')||stickInput.run)?7.6:3.45

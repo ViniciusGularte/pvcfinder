@@ -73,7 +73,12 @@ p.set(-272,0,-44);useDoor(doors[7]);for(let k of '334666')pad(k);pad('OK');asser
 console.log('4 and 6 digit PINs, key pickup, door locks OK')
 for(let [name,x,z] of sites){p.set(x,0,z+11);go(x,z+(name=='Lodge'?3:0));console.log(name,p.toArray())}
 p.set(81,0,-79)
-go(81,-87);go(85.6,-87);go(85.6,-97);console.log('primeira escada',p.y);go(82,-97);go(82,-87);go(85.6,-87);go(85.6,-97);console.log('segunda escada',p.y);yaw=0;pitch=0;move(0);assert(target?.label==='Inspect blood writing','Missing top clue');target.act();assert(mode==='note','Clue unavailable');mode='hud';go(85.6,-87);go(82,-87);go(82,-97);go(85.6,-97);go(85.6,-87);console.log('volta',p.y)
+go(81,-87);go(85.6,-87);go(85.6,-97);console.log('primeira escada',p.y);go(82,-97);go(82,-87);go(85.6,-87);go(85.6,-97);console.log('segunda escada',p.y);yaw=0;pitch=0;move(0);assert(target?.label==='Inspect blood writing','Missing top clue');const tunnelBefore=mapClues()
+assert(!tunnelBefore.includes(bunkers[2].pin),'Manor code visible before inspection')
+target.act();assert(mode==='note','Clue unavailable')
+target.act()
+assert(mapClues()===tunnelBefore+'\\nBunker 03　'+bunkers[2].pin,'Manor clue must appear once and preserve tunnel clues')
+mode='hud';go(85.6,-87);go(82,-87);go(82,-97);go(85.6,-97);go(85.6,-87);console.log('volta',p.y)
 p.set(-330,0,tz);go(330,tz);console.log('tunel',p.x)
 console.log('bloqueios via',roads.filter(([x,z])=>!possible(x,z,0)).slice(0,8))
 p.set(0,0,180.32);go(0,177.27);go(5.7,177.27);go(5.7,176.25)
