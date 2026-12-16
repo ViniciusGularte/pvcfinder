@@ -414,7 +414,13 @@ for(let i of [-1,1]){
  }
 }
 for(let x=-252;x<=252;x+=63){
- for(let i of [-1,1])flat(label('LINE 09   '+String(x+289).padStart(3,'0')+' m'),x,1.72,tz+i*3.82,2.65,.55,0,i>0?pi:0)
+ for(let i of [-1,1]){
+  // Keep the north sign on solid tunnel wall, between the ribs before Bunker 02.
+  const besideBunker=i===-1&&x===63
+  const markerX=besideBunker?58.5:x
+  const distance=String(Math.round(markerX+289)).padStart(3,'0')
+  flat(label('LINE 09   '+distance+' m'),markerX,1.72,tz+i*(besideBunker?4.07:3.82),2.65,.55,0,i>0?pi:0)
+ }
 }
 for(let [x,z,txt] of [[-236,76,'↖ RAILWAY'],[257,77,'RAILWAY ↗'],[123,169,'FARM ↑'],[-142,-46,'PINES ↓']])sign(x,z,txt)
 
