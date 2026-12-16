@@ -17,9 +17,13 @@ function assert(v,t){if(!v)throw Error(t)}
  begun=true;p.set(1.55,0,179.9);yaw=0;pitch=-.33;move(0);merlin.tick(.05)
  assert(target?.cat&&possible(p.x,p.z,0),'Merlin interaction')
  elapsed+=1;key('KeyF');elapsed+=1.5;merlin.tick(.05)
+ assert($('toast').textContent==='Merlin purrs.','Nearby purr caption')
  assert(merlin.eyes[0].scale.y<.1&&gainAt>.5,'Merlin response')
  assert(clips.length===2&&clips.every(a=>a.every(Number.isFinite)&&a.some(x=>x>.04)),'Cat audio')
  p.z+=9;merlin.tick(.05);assert(gainAt===0,'Distant cat')
+ $('toast').textContent='Other message'
+ p.set(135,0,147);elapsed+=4;items.find(it=>it.cat).act()
+ assert($('toast').textContent==='Other message'&&clips.length===2,'Remote pet stays silent at the farm')
  p.copy(start);begun=false;audio=null;mode='title';pitch=0;elapsed=0
  console.log('Merlin interaction, animation, audio and E light OK')
 }

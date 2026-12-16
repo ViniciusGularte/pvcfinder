@@ -65,7 +65,12 @@ function makeMerlin(){
   }
   const source=audio.createBufferSource();source.buffer=b;source.connect(bus);source.start()
  }
- item(X,1.17,Z,'Pet Merlin',()=>{if(elapsed-pet<3.6)return;pet=elapsed;sing(true);say('Merlin purrs.')})
+ item(X,1.17,Z,'Pet Merlin',()=>{
+  if(elapsed-pet<3.6)return
+  pet=elapsed
+  if(coord(p.x,p.z)!==houses[0]||Math.hypot(p.x-X,p.z-Z)>2.6)return
+  sing(true);say('Merlin purrs.')
+ })
  Object.assign(items.at(-1),{cat:true,homeOnly:true})
  function tick(dt){
   const dx=p.x-X,dz=p.z-Z,d=Math.hypot(dx,dz),t=elapsed
