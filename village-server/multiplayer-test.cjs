@@ -37,6 +37,8 @@ async function run(){
  u.pos.set(-206,0,93.4);v.pos.copy(u.pos)
  a.msg({type:'card',i:1});b.msg({type:'card',i:1})
  await until(()=>a.bag?.cards.includes(1)&&b.bag?.cards.includes(1))
+ await until(()=>a.whisper?.kind==='card'&&b.whisper?.kind==='card')
+ assert(!c.inbox.some(m=>m.type==='whisper'&&m.kind==='card'))
  v.pos.set(5.71,0,175);b.msg({type:'deposit'});await until(()=>b.bag?.saved.includes(1))
  const e=room.enemy
  e.root.position.set(0,0,-184);e.root.rotation.y=Math.PI/2;e.search=null;e.signal=null;e.route=[];e.tree=null;e.returning=false;e.patrolling=true

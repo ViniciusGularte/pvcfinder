@@ -79,18 +79,19 @@ function insideRelease(d,actor){
 }
 function setDoor(d,open){
  if(typeof sendLive==='function')return sendLive({type:'door',i:village.doors.indexOf(d),open,pin:village.input})
- if(open!==d.open)hearOrwell("door",d.x,d.z,d.type==="bunker"?48:34)
+ const heard=open!==d.open&&hearOrwell("door",d.x,d.z,d.type==="bunker"?48:34)
  d.open=open
  d.remaining=open?CLOSE_DELAY:0
  d.collider.disabled=open&&d.slide>.97
+ return heard
 }
-function tickDoors(dt,players){
+function tickDoors(dt,players,onHeard){
  for(const d of village.doors){
   if(!d.open||d.slide<1)continue
   if(players.some(a=>occupied(d,a))){d.remaining=Math.max(d.remaining-dt,.6);continue}
   d.remaining-=dt
   if(d.remaining<=0){
-   setDoor(d,false)
+   if(setDoor(d,false))onHeard?.(d)
    if(Math.hypot(p.x-d.x,p.z-d.z)<9)tone(80,37,.18,.26)
   }
  }
