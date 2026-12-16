@@ -2,7 +2,7 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#070d19;color:#f6f1df;overflow:hidden;font:15px system-ui}canvas#game, #shade,#title,#map,#note{position:fixed;inset:0;width:100%;height:100%}#shade{pointer-events:none;background:radial-gradient(ellipse,#0000 40%,#040a0866 100%);box-shadow:inset 0 0 70px #06131155}#title{display:flex;align-items:flex-end;background:linear-gradient(90deg,#061012d9,#08101455 47%,transparent 80%),linear-gradient(0deg,#03090791,transparent 52%);padding:7vw}h1{font:normal clamp(70px,10.6vw,178px)/.82 Georgia;letter-spacing:-.06em;margin:.24em 0 .3em}h1 i{color:#eaa765;font-weight:400}small,.mono,#loc,#toast{font:12px monospace;letter-spacing:.16em;text-transform:uppercase}.line{display:inline-block;vertical-align:middle;width:44px;height:1px;background:#c59860;margin-right:16px}button{cursor:pointer;color:inherit;font:inherit;background:#141e1bba;border:1px solid #ece6c653;padding:13px 19px;border-radius:3px}button:hover{background:#4c5143}#start{background:#e5d5b6;color:#151e1b;padding:17px 32px;font-weight:600;margin-right:9px}#start:hover{background:white}#keys{max-width:475px;color:#c7c9bd;font-size:13px;line-height:2;margin-top:24px}#loc,#help,#toast,#hint,#cross{position:fixed;text-shadow:0 2px 6px black;pointer-events:none}#loc{top:26px;left:28px}#help{bottom:22px;right:22px;font:13px monospace}#cross{top:50%;left:50%;width:5px;height:5px;border-radius:100%;background:white;box-shadow:0 0 5px black;transform:translate(-50%,-50%)}#hint,#toast{bottom:17%;left:50%;transform:translateX(-50%);background:#0a120fcb;padding:10px 16px;text-align:center}#hint:empty,#toast:empty{display:none}#toast{top:10%;bottom:auto}#map,#note{display:flex;align-items:center;justify-content:center;background:#020a09c9;backdrop-filter:blur(7px)}#atlas{display:flex;align-items:center;gap:24px;background:#1c2825;padding:24px;border:1px solid #57635a;max-height:96vh;overflow:auto}#plot{width:min(55vw,76vh)}h2{font:34px Georgia;margin:6px 0 15px}#places button{display:block;text-align:left;width:100%;padding:9px;margin:4px 0;font-size:14px}#paper{color:#382d20;background:#e1d1ac;box-shadow:0 10px 60px #0009,inset 0 0 65px #92744799;transform:rotate(-3deg);padding:6vw;text-align:center}#digits{font:clamp(36px,8vw,90px) monospace;letter-spacing:.15em;margin:40px 0}#mobile{display:none;position:fixed;bottom:12px;left:12px;right:12px;justify-content:space-between;align-items:end;pointer-events:none}#mobile button{pointer-events:auto;touch-action:none;padding:13px}#mobile div{text-align:center}#game{touch-action:none}[hidden]{display:none!important}@media(pointer:coarse){#mobile{display:flex}#help,#keys{display:none}}@media(max-width:740px){#atlas{display:block;padding:12px}#plot{width:min(85vw,45vh)}#places button{padding:6px}#hint{bottom:27%}#start{padding:14px}}
 </style>
-<link rel="stylesheet" href="village.css?chat=3">
+<link rel="stylesheet" href="village.css?stride=1">
 <style>
 #boot{position:fixed;inset:0;z-index:99999;display:grid;place-content:center;justify-items:center;gap:24px;background:radial-gradient(ellipse at center,#16232d,#070d16 65%);font:12px monospace;letter-spacing:.2em;color:#eddcbd;transition:opacity .35s}
 #boot .ring{width:132px;height:132px;position:relative;display:grid;place-items:center}
@@ -37,7 +37,14 @@ function revealVillage(){
 <div id="endSession" hidden><h2 id="exitReason"></h2><button onclick="location.reload()">Back to menu</button></div>
 <div id="hud" hidden><div id="chatLog" aria-live="polite"></div>
 <button id="chatToggle" onclick="openChat()">Chat　T　·　<span id="count">…</span></button>
-<form id="chatPanel" hidden><input id="chatText" placeholder="Message the village" maxlength="160" autocomplete="off"><button>Send</button><button type="button" onclick="closeChat()">×</button></form><div id="danger"></div><div id="loc"></div><div id="cross"></div><div id="hint"></div><div id="toast"></div><div id="help">F Use　 G Emotes　 E Light　 M Map</div>
+<form id="chatPanel" hidden><input id="chatText" placeholder="Message the village" maxlength="160" autocomplete="off"><button>Send</button><button type="button" onclick="closeChat()">×</button></form><div id="danger"></div><div id="loc"></div><div id="cross"></div><div id="hint"></div><div id="toast"></div><div id="help" aria-label="Keyboard shortcuts">
+ <span id="sprintKey"><kbd>Shift</kbd>Sprint</span>
+ <span><kbd>F</kbd>Use</span>
+ <span><kbd>E</kbd>Light</span>
+ <span><kbd>G</kbd>Emotes</span>
+ <span><kbd>M</kbd>Map</span>
+ <span><kbd>T</kbd>Chat</span>
+</div>
 <div id="mobile">
  <div id="stick"><i></i></div>
  <div id="pad"><button onclick="key('KeyF')" id="use">Use</button><button onclick="key('KeyE')" id="lightBtn">Light</button><button id="sprint">Run</button></div>
@@ -68,7 +75,7 @@ function revealVillage(){
 <section id="intro">
 <h1>PVC Village</h1>
 <input id="nick" maxlength="16" placeholder="Minecraft nickname" aria-label="Minecraft nickname" autocomplete="off" spellcheck="false"><small id="nickHelp">Online · Up to 10 players · Minecraft Java</small><button id="start">Enter Village</button>
-<div id="keys"><b>WASD</b> Move　 <b>Shift</b> Run　 <b>F</b> Use<br><b>E</b> Flashlight　 <b>M</b> Map　 <b>G</b> Emotes　 <b>T</b> Chat</div>
+<div id="keys"><b>WASD</b> Move　 <b>Shift</b> Sprint　 <b>F</b> Use<br><b>E</b> Flashlight　 <b>M</b> Map　 <b>G</b> Emotes　 <b>T</b> Chat</div>
 <div id="touchInfo">Move with the stick · Swipe to look<br>Run to sprint · Use to interact · ☺ for emotes</div>
 <button id="music" type="button">♫　Play music</button>
 </section>
@@ -103,5 +110,5 @@ function revealVillage(){
 <footer>Orwell takes carried cards. Saved cards last until you leave this session.</footer>
 </section></div>
 <div id="caught" hidden><div><h2>Orwell got you</h2><small id="loss">Returning to the lodge</small></div></div>
-<script defer src="three.min.js"></script><script defer src="software.js"></script><script defer src="world.js?signs=1"></script><script defer src="portrait.js"></script><script defer src="interior.js"></script><script defer src="assets.js"></script><script defer src="night.js?heard=2"></script><script defer src="village.js?doors=1"></script><script defer src="shift.js?cards=3"></script><script defer src="roadside.js"></script><script defer src="merlin.js?near=1"></script><script defer src="radio.js"></script><script defer src="play.js?map=3"></script><script defer src="online.js?doors=1"></script><script defer src="nerchius.js"></script>
+<script defer src="three.min.js"></script><script defer src="software.js"></script><script defer src="world.js?signs=1"></script><script defer src="portrait.js"></script><script defer src="interior.js"></script><script defer src="assets.js"></script><script defer src="night.js?heard=2"></script><script defer src="village.js?doors=1"></script><script defer src="shift.js?cards=3"></script><script defer src="roadside.js"></script><script defer src="merlin.js?near=1"></script><script defer src="radio.js"></script><script defer src="play.js?stride=1"></script><script defer src="online.js?doors=1"></script><script defer src="nerchius.js"></script>
 </html>

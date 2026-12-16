@@ -15,6 +15,7 @@ function tvSound(distance){
 function sound(){
  if(!audio&&window.AudioContext){
  audio=new AudioContext()
+ loadSteps()
  const buf=audio.createBuffer(1,audio.sampleRate*3,audio.sampleRate),a=buf.getChannelData(0)
  let f=0;for(let i=0;i<a.length;i++){f=.987*f+.013*(Math.random()*2-1);a[i]=f*2}
  tvBuffer=buf
@@ -215,7 +216,41 @@ function drawMap(){
  c.translate(p.x,p.z);c.rotate(-yaw);c.fillStyle='#ce3d1a';c.beginPath();c.moveTo(0,-16);c.lineTo(10,11);c.lineTo(0,6);c.lineTo(-10,11);c.closePath();c.fill();c.strokeStyle='white';c.lineWidth=2;c.stroke();c.restore()
  $('clues').textContent=mapClues()
 }
+let stepBuffer,stepVariant=0,sprinting=false
+async function loadSteps(){
+ try{
+  const response=await fetch('footsteps.mp3')
+  if(response.ok)stepBuffer=await audio.decodeAudioData(await response.arrayBuffer())
+ }catch{ /* Movement remains available without audio. */ }
+}
+function playerStep(running){
+ if(!stepBuffer||audio.state!=='running'||document.hidden)return
+ // Three recordings per surface in 400 ms slots.
+ const floor=vault(p.x,p.z)?3:coord(p.x,p.z)?1:inPlant(p.x,p.z)||Math.abs(p.z-tz)<4.4?2:0
+ stepVariant=(stepVariant+1+Math.floor(Math.random()*2))%3
+ const source=audio.createBufferSource(),gain=audio.createGain()
+ source.buffer=stepBuffer
+ source.playbackRate.value=(running?1.09:1)+Math.random()*.04
+ gain.gain.value=running?.105:.073
+ source.connect(gain).connect(audio.destination)
+ source.start(0,(floor*3+stepVariant)*.4,.39)
+}
+function updateStride(distance,running){
+ if(running!==sprinting){
+  sprinting=running
+  $('sprintKey').classList.toggle('active',running)
+ }
+ if(distance<.0001){foot=0;return}
+ const stride=running?2.35:1.65
+ if(!foot||foot+distance>=stride){
+  playerStep(running)
+  foot=0
+ }
+ foot+=distance
+ walkTime+=distance*2.48
+}
 function move(dt){
+ let distance=0
  let speed=(keys.has('ShiftLeft')||keys.has('ShiftRight')||stickInput.run)?7.6:3.45
  let f=+keys.has('KeyW')-keys.has('KeyS'),s=+keys.has('KeyD')-keys.has('KeyA')
  f+=stickInput.y;s+=stickInput.x
@@ -223,10 +258,11 @@ function move(dt){
  const oldX=p.x,oldZ=p.z
  let n=Math.ceil(speed*dt/.088),d=speed*dt/Math.max(1,Math.hypot(s,f))/n
  for(let j=0;j<n;j++){step(p.x+(s*Math.cos(yaw)-f*Math.sin(yaw))*d,p.z);step(p.x,p.z-(f*Math.cos(yaw)+s*Math.sin(yaw))*d)}
- if(typeof sendLive!=="function"&&speed>6&&Math.hypot(p.x-oldX,p.z-oldZ)>dt*4)hearOrwell("run",p.x,p.z,26)
- walkTime+=dt*speed*2.48
+ distance=Math.hypot(p.x-oldX,p.z-oldZ)
+ if(typeof sendLive!=="function"&&speed>6&&distance>dt*4)hearOrwell("run",p.x,p.z,26)
  }
- camera.position.set(p.x,p.y+(sitting?1.16:1.64)+(s||f?Math.sin(walkTime)*.034:0),p.z)
+ updateStride(distance,speed>6&&distance>dt*4)
+ camera.position.set(p.x,p.y+(sitting?1.16:1.64)+(distance?Math.sin(walkTime)*.034:0),p.z)
  camera.rotation.set(pitch,yaw,0,'YXZ')
  let dir=camera.getWorldDirection(new V()),best=.69;target=null
  for(let it of items){

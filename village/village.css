@@ -126,3 +126,15 @@ body{overscroll-behavior:none;user-select:none;-webkit-user-select:none}
 #chatText{flex:1;min-width:0;font:16px monospace;background:#17242a;color:#fff;border:1px solid #987e5a;padding:10px}
 #endSession:not([hidden]){inset:0;display:grid;place-content:center;background:#070e17ed;text-align:center;z-index:100}
 @media(pointer:coarse),(max-width:700px){#chatToggle{top:78px;bottom:auto;left:12px;font-size:11px}#chatLog{top:124px;bottom:auto;max-width:60vw;max-height:15vh}#chatLog.reading{top:5vh;max-height:29vh}#chatPanel:not([hidden]){top:36vh;bottom:auto}}
+
+@media (pointer:fine) and (min-width:701px){
+ #help{display:flex;z-index:5;align-items:center;gap:14px;padding:9px 13px;border:1px solid #e8d9b93d;border-radius:7px;background:#080e13e8;color:#fff8e8;font:500 14px system-ui;text-shadow:none;box-shadow:0 3px 12px #0005}
+ #help span{display:flex;align-items:center;gap:6px}
+ #help kbd{font:bold 13px monospace;color:#fff3d7;min-width:25px;text-align:center;line-height:23px;padding:0 6px;background:#283036;border:1px solid #968d79;border-bottom-width:3px;border-radius:4px}
+ #help .active{color:#ffcb76}
+ #help .active kbd{color:#211405;background:#ffca72;border-color:#ffdb9c;box-shadow:0 0 10px #ffaf383d}
+}
+@media (pointer:fine) and (min-width:701px) and (max-width:1050px){
+ #help{display:grid;grid-template-columns:repeat(3,auto);gap:6px 12px;right:14px;bottom:14px}
+ #inventory{max-width:calc(100vw - 370px)}
+}
