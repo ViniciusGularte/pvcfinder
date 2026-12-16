@@ -117,6 +117,9 @@ body{overscroll-behavior:none;user-select:none;-webkit-user-select:none}
 #chatToggle,#chatPanel button,#endSession button{background:#101921dc;color:#f3e6ca;border:1px solid #ccaf8177;padding:10px;cursor:pointer;touch-action:manipulation}
 #chatToggle{left:22px;bottom:58px}
 #chatLog{display:none;bottom:112px;left:22px;max-width:min(420px,83vw);max-height:18vh;background:#071016cc;border-left:2px solid #b08857;overflow:auto;padding:8px;overflow-wrap:anywhere;line-height:1.6;pointer-events:none}
+#chatLog{overflow-anchor:none}
+#chatLog:not(.reading){overflow:hidden}
+#chatLog:not(.reading)>div:nth-child(n+4){display:none}
 #chatLog.recent,#chatLog.reading{display:block}
 #chatLog.reading{max-height:42vh;pointer-events:auto}
 #chatPanel:not([hidden]){display:flex;bottom:55px;left:18px;width:min(470px,94vw);background:#071016}

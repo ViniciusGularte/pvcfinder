@@ -141,15 +141,17 @@ function netFrame(dt){
 function chatLine(m){
  const row=document.createElement('div'),log=$('chatLog')
  row.textContent=(m.name?m.name+'  ·  ':'')+m.text
- log.appendChild(row);while(log.childElementCount>32)log.firstChild.remove()
- log.scrollTop=log.scrollHeight;log.classList.add('recent')
+ log.prepend(row)
+ while(log.childElementCount>6)log.lastElementChild.remove()
+ log.classList.add('recent')
+ log.scrollTop=0
  clearTimeout(chatTimer);chatTimer=setTimeout(()=>log.classList.remove('recent'),7000)
 }
 function openChat(){
  if(mode!=='hud'||!myId)return
  chatting=true;keys.clear();resetStick();document.exitPointerLock?.()
  $('chatPanel').hidden=false;$('chatLog').classList.add('reading');$('chatText').focus()
- $('chatLog').scrollTop=$('chatLog').scrollHeight
+ $('chatLog').scrollTop=0
 }
 function closeChat(relock=true){
  chatting=false;$('chatPanel').hidden=true;$('chatText').blur();$('chatLog').classList.remove('reading')
