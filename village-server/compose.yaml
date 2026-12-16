@@ -1,0 +1,9 @@
+services:
+  village:
+    build:
+      context: ..
+      dockerfile: village-server/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3000:3000"
+    init: true

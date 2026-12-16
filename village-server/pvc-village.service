@@ -1,0 +1,17 @@
+[Unit]
+Description=PVC Village
+After=network.target
+
+[Service]
+DynamicUser=yes
+WorkingDirectory=/opt/pvc-village/village-server
+Environment=HOST=127.0.0.1 PORT=8081 VILLAGE_ORIGIN=https://pvcstorefinder.vercel.app
+ExecStart=/opt/pvc-village/runtime/node_modules/node-linux-x64/bin/node server.cjs
+Restart=on-failure
+RestartSec=4
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

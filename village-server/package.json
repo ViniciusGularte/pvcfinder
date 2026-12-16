@@ -1,0 +1,12 @@
+{
+  "name": "vale",
+  "private": true,
+  "dependencies": {
+    "three": "0.160.0",
+    "ws": "^8.23.3"
+  },
+  "scripts": {
+    "start": "node server.cjs",
+    "test": "node check.cjs && node card-test.cjs && node multiplayer-test.cjs"
+  }
+}

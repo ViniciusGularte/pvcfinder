@@ -1,0 +1,76 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><title>PVC Village</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#070d19;color:#f6f1df;overflow:hidden;font:15px system-ui}canvas#game, #shade,#title,#map,#note{position:fixed;inset:0;width:100%;height:100%}#shade{pointer-events:none;background:radial-gradient(ellipse,#0000 40%,#040a0866 100%);box-shadow:inset 0 0 70px #06131155}#title{display:flex;align-items:flex-end;background:linear-gradient(90deg,#061012d9,#08101455 47%,transparent 80%),linear-gradient(0deg,#03090791,transparent 52%);padding:7vw}h1{font:normal clamp(70px,10.6vw,178px)/.82 Georgia;letter-spacing:-.06em;margin:.24em 0 .3em}h1 i{color:#eaa765;font-weight:400}small,.mono,#loc,#toast{font:12px monospace;letter-spacing:.16em;text-transform:uppercase}.line{display:inline-block;vertical-align:middle;width:44px;height:1px;background:#c59860;margin-right:16px}button{cursor:pointer;color:inherit;font:inherit;background:#141e1bba;border:1px solid #ece6c653;padding:13px 19px;border-radius:3px}button:hover{background:#4c5143}#start{background:#e5d5b6;color:#151e1b;padding:17px 32px;font-weight:600;margin-right:9px}#start:hover{background:white}#keys{max-width:475px;color:#c7c9bd;font-size:13px;line-height:2;margin-top:24px}#loc,#help,#toast,#hint,#cross{position:fixed;text-shadow:0 2px 6px black;pointer-events:none}#loc{top:26px;left:28px}#help{bottom:22px;right:22px;font:13px monospace}#cross{top:50%;left:50%;width:5px;height:5px;border-radius:100%;background:white;box-shadow:0 0 5px black;transform:translate(-50%,-50%)}#hint,#toast{bottom:17%;left:50%;transform:translateX(-50%);background:#0a120fcb;padding:10px 16px;text-align:center}#hint:empty,#toast:empty{display:none}#toast{top:10%;bottom:auto}#map,#note{display:flex;align-items:center;justify-content:center;background:#020a09c9;backdrop-filter:blur(7px)}#atlas{display:flex;align-items:center;gap:24px;background:#1c2825;padding:24px;border:1px solid #57635a;max-height:96vh;overflow:auto}#plot{width:min(55vw,76vh)}h2{font:34px Georgia;margin:6px 0 15px}#places button{display:block;text-align:left;width:100%;padding:9px;margin:4px 0;font-size:14px}#paper{color:#382d20;background:#e1d1ac;box-shadow:0 10px 60px #0009,inset 0 0 65px #92744799;transform:rotate(-3deg);padding:6vw;text-align:center}#digits{font:clamp(36px,8vw,90px) monospace;letter-spacing:.15em;margin:40px 0}#mobile{display:none;position:fixed;bottom:12px;left:12px;right:12px;justify-content:space-between;align-items:end;pointer-events:none}#mobile button{pointer-events:auto;touch-action:none;padding:13px}#mobile div{text-align:center}#game{touch-action:none}[hidden]{display:none!important}@media(pointer:coarse){#mobile{display:flex}#help,#keys{display:none}}@media(max-width:740px){#atlas{display:block;padding:12px}#plot{width:min(85vw,45vh)}#places button{padding:6px}#hint{bottom:27%}#start{padding:14px}}
+</style>
+<canvas id="game"></canvas><div id="shade"></div>
+<div id="endSession" hidden><h2 id="exitReason"></h2><button onclick="location.reload()">Back to menu</button></div>
+<div id="hud" hidden><div id="chatLog" aria-live="polite"></div>
+<button id="chatToggle" onclick="openChat()">Chat　T　·　<span id="count">…</span></button>
+<form id="chatPanel" hidden><input id="chatText" placeholder="Message the village" maxlength="160" autocomplete="off"><button>Send</button><button type="button" onclick="closeChat()">×</button></form><div id="danger"></div><div id="loc"></div><div id="cross"></div><div id="hint"></div><div id="toast"></div><div id="help">F Use　 G Emotes　 E Light　 M Map</div>
+<div id="mobile">
+ <div id="stick"><i></i></div>
+ <div id="pad"><button onclick="key('KeyF')" id="use">Use</button><button onclick="key('KeyE')" id="lightBtn">Light</button><button id="sprint">Run</button></div>
+ <div id="touchTop"><button id="smile" aria-label="Emotes" onclick="key('KeyG')">☺</button><button onclick="key('KeyM')">Map</button></div>
+</div>
+<div id="inventory"></div>
+<div id="torch" hidden>
+<svg viewBox="0 0 310 350"><defs>
+<linearGradient id="steel"><stop stop-color="#05070b"/><stop offset=".23" stop-color="#232c34"/><stop offset=".4" stop-color="#68727b"/><stop offset=".54" stop-color="#353c40"/><stop offset=".84" stop-color="#0f1216"/><stop offset="1" stop-color="#050609"/></linearGradient>
+<pattern id="grip" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M0 0L6 6M6 0L0 6" stroke="#090909" stroke-width="1.5"/></pattern>
+<radialGradient id="lit"><stop stop-color="#fff9d9" stop-opacity=".52"/><stop offset="1" stop-color="#fff9d9" stop-opacity="0"/></radialGradient>
+</defs><g id="torchAxis" transform="translate(83 80)">
+<ellipse cx="0" cy="-19" rx="81" ry="65" fill="url(#lit)"/>
+<ellipse rx="56" ry="13" fill="#fff1c9"/>
+<path fill="url(#steel)" d="M-55 0 Q0 -14 55 0 L55 63 35 94 35 320H-35V94L-55 63Z"/>
+<path d="M-55 1Q0 -14 55 1M-55 15Q0 -1 55 15M-55 57Q0 44 55 57M-35 99Q0 86 35 99" fill="none" stroke="#070a0e" stroke-width="6"/>
+<path d="M-55 46Q0 30 55 46" fill="none" stroke="#bc672e" stroke-width="7"/>
+<rect x="-34" y="162" width="68" height="174" fill="url(#grip)"/>
+<rect x="-19" y="108" width="35" height="44" rx="9" fill="#060808"/><rect x="-14" y="112" width="25" height="24" rx="5" fill="#545b60"/>
+<path d="M-37 218Q-65 187 -58 164Q-49 148 -29 163L-12 206Q-10 217 -23 224L-18 251Q-15 258 -8 258L37 224Q32 194 53 191Q80 190 73 240L71 650H-49Z" fill="#16191d" stroke="#303137" stroke-width="3"/>
+</g></svg></div>
+</div>
+<div id="emotes" hidden onclick="if(event.target===this)play()"><section role="dialog" aria-label="Emotes">
+<header><strong>Emotes</strong><button aria-label="Close emotes" onclick="play()">×</button></header>
+<div id="choices"><button onclick="chooseEmote(1)"><span>👋</span>Wave<kbd>1</kbd></button><button onclick="chooseEmote(2)"><span>🙌</span>Cheer<kbd>2</kbd></button><button onclick="chooseEmote(3)"><span>🧟</span>Zombie<kbd>3</kbd></button><button onclick="chooseEmote(4)"><span>🫡</span>Salute<kbd>4</kbd></button><button onclick="chooseEmote(5)"><span>🕺</span>Dance<kbd>5</kbd></button></div></section></div>
+<div id="title">
+<div class="mist"></div><div class="grain"></div>
+<section id="intro">
+<h1>PVC Village</h1>
+<input id="nick" maxlength="16" placeholder="Minecraft nickname" aria-label="Minecraft nickname" autocomplete="off" spellcheck="false"><small id="nickHelp">Online · Up to 10 players · Skins via MCHeads</small><button id="start">Enter Village</button>
+<div id="keys"><b>WASD</b> Move　 <b>Shift</b> Run　 <b>F</b> Use<br><b>E</b> Flashlight　 <b>M</b> Map　 <b>G</b> Emotes　 <b>T</b> Chat</div>
+<div id="touchInfo">Move with the stick · Swipe to look<br>Run to sprint · Use to interact · ☺ for emotes</div>
+<button id="music" type="button">♫　Play music</button>
+</section>
+
+</div>
+<div id="keypad" hidden><section><header><small id="station"></small><button onclick="play()" aria-label="Close keypad">×</button></header>
+<div id="access"></div><div id="response"></div><div id="buttons"></div></section></div>
+<div id="map" hidden><div id="atlas"><canvas id="plot" width="800" height="800"></canvas><section><small>Locations</small><h2>PVC Village</h2><div id="places"></div><p id="clues" class="mono"></p><button onclick="play()">Back to game</button></section></div></div>
+<div id="inspect" hidden onclick="play()"><article><img id="art" alt=""><h2 id="artTitle"></h2><p id="artCopy"></p><button>Close</button></article></div>
+<div id="note" hidden onclick="play()"><div id="paper"><small id="source"></small><div id="digits"></div><small>Card collected · Tap to close</small></div></div>
+<style>
+#desktop,#caught{position:fixed;inset:0;display:grid;place-items:center;background:#02080ae6}
+#desktop section{width:min(1180px,95vw);height:91vh;display:flex;flex-direction:column;background:#101f21;border:1px solid #597471;box-shadow:0 28px 80px #000;overflow:hidden;font:14px monospace;color:#b9eada}
+#desktop header,#desktop form{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 13px}
+#desktop form{background:#233939;flex-wrap:wrap}
+#desktop input{min-width:80px;flex:1;padding:11px;border:1px solid #577a74;border-radius:4px;background:#091719;color:#eefff6;font:14px monospace}
+#desktop button,#desktop a{color:#ceebdd;text-decoration:none;background:#344f4b;padding:9px 12px;border:0;cursor:pointer}
+#desktop button:hover,#desktop a:hover{background:#4d736e}
+#web,#welcome{flex:1;width:100%;border:none}
+#web{background:white}
+#welcome{display:grid;place-content:center;padding:24px;background:radial-gradient(ellipse at 50% 40%,#193731,#071512);line-height:1.6}
+#welcome h2{font:56px Georgia}
+#desktop footer{padding:12px;background:#172a2a;font-size:12px}
+#caught{text-align:center;align-items:end;padding-bottom:8vh;background:radial-gradient(ellipse,#28060410 25%,#330403ad 76%,#090001f5);text-shadow:0 2px 14px #000;z-index:4;animation:fall 2.4s both} @keyframes fall{0%{background-color:#951505}16%,78%{background-color:transparent}100%{background-color:#030303}}
+#caught h2{margin:0 0 8px;font:clamp(28px,5vw,68px) Georgia;color:#ffe6c8}
+#danger{position:fixed;top:24px;right:30px;color:#ffb982;text-shadow:0 0 12px #d74518;font:13px monospace;letter-spacing:.13em}
+#shade{box-shadow:inset 0 0 100px #02091488}
+</style>
+<div id="desktop" hidden><section>
+<header><b>◉　PVC VILLAGE　/　TERMINAL 01</b><button onclick="closePC()">Exit computer ×</button></header>
+<div id="welcome"><div><small>BLACKWOOD  /  CARD READER</small><h2 id="who"></h2><button id="deposit" onclick="depositCards()"></button><p id="reward" aria-live="polite"></p><div id="files"></div><button id="copyCode" hidden>Copy code</button></div></div>
+<footer>Orwell takes carried cards. Saved cards last until you leave this session.</footer>
+</section></div>
+<div id="caught" hidden><div><h2>Orwell got you</h2><small id="loss">Returning to the lodge</small></div></div>
+<script src="three.min.js"></script><script src="software.js"></script><script src="world.js"></script><script src="portrait.js"></script><script src="interior.js"></script><script src="assets.js"></script><script src="night.js"></script><link rel="stylesheet" href="village.css"><script src="village.js"></script><script src="shift.js"></script><script src="roadside.js"></script><script src="merlin.js"></script><script src="radio.js"></script><script src="play.js"></script><script src="online.js"></script><script src="nerchius.js"></script>
+</html>

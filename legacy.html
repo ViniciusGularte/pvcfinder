@@ -764,6 +764,18 @@
         min-width: 0;
       }
 
+      .village-link {
+        color: var(--text-bright);
+        font-size: 10px;
+        text-decoration: none;
+        padding: 10px;
+        border: 1px solid var(--border);
+        white-space: nowrap;
+      }
+      .village-link:hover, .village-link:focus-visible { color: #ffb54a; border-color: currentColor; }
+      @media (max-width: 600px) {
+        .header-status .live-indicator, .brand .brand-label, .brand .brand-separator { display: none; }
+      }
       .live-indicator {
         display: flex;
         align-items: center;
@@ -3435,6 +3447,7 @@
           </div>
 
           <div class="header-status">
+            <a class="village-link pixel-font" href="/village/">PVC VILLAGE</a>
             <div class="live-indicator pixel-font">
               <span class="live-dot" aria-hidden="true"></span>
               <span>LIVE</span>
