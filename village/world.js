@@ -67,7 +67,7 @@ function road(path){
  let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(ind);g.computeVertexNormals();dirt.side=T.DoubleSide;scene.add(new T.Mesh(g,dirt))
 }
 const lanes=ways.map(path=>{let start=roads.length;road(path);return roads.slice(start)})
-sign(-5.62,192,'BUNKER 01  →',pi);sign(-27,193,'BUNKER 01 ↑');sign(-4,206,'← PINES   340 m',pi);sign(5,211,'MARSH  →',pi);sign(5,201,'↑ MANOR',pi);sign(-4,13,'← QUARRY');sign(4,9,'MANOR →');sign(78,-66,'MANOR ↑')
+seed=1354348442 // Preserve the existing forest layout independently of direction signs.
 function cabin([name,X,Z,code],idx){
  const manor=idx===4,home=idx===0,W=manor?8:home?10:4,D=manor?7:home?7:4,H=3.35,levels=manor?3:1,top=levels*H,skin=manor?red:boards
  houses.push({X,Z,W,D,name,levels})
@@ -422,7 +422,7 @@ for(let x=-252;x<=252;x+=63){
   flat(label('LINE 09   '+distance+' m'),markerX,1.72,tz+i*(besideBunker?4.07:3.82),2.65,.55,0,i>0?pi:0)
  }
 }
-for(let [x,z,txt] of [[-236,76,'↖ RAILWAY'],[257,77,'RAILWAY ↗'],[123,169,'FARM ↑'],[-142,-46,'PINES ↓']])sign(x,z,txt)
+seed=4182552131 // Preserve roadside scenery placement.
 
 // Warm pools at irregular intervals, with long unlit stretches between them.
 const streetLights=[]
