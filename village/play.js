@@ -137,20 +137,36 @@ for(let btn of document.querySelectorAll('[data-k]')){
  btn.onpointerdown=e=>{e.preventDefault();btn.setPointerCapture(e.pointerId);keys.add(btn.dataset.k)}
  btn.onlostpointercapture=()=>keys.delete(btn.dataset.k)
 }
-function teleport(x,z,angle=0){
- if(typeof sendLive==='function')return
- let ok=false
- for(let r=0;r<8&&!ok;r+=.45)for(let t=0;t<TAU;t+=.4){let a=x+Math.cos(t)*r,b=z+Math.sin(t)*r;if(possible(a,b,0)){p.set(a,0,b);ok=true;break}}
- sitting=null;yaw=angle;pitch=z===-79?.34:0;beam.intensity=coord(p.x,p.z)?0:124;play();say(area())
+let mapAdmin=false,markedPlace=-1
+function landingPoint(x,z){
+ for(let r=0;r<8;r+=.45)for(let t=0;t<TAU;t+=.4){
+  const a=x+Math.cos(t)*r,b=z+Math.sin(t)*r
+  if(possible(a,b,0))return [a,0,b]
+ }
 }
 let dest=sites.map(([n,x,z],j)=>[n,x,z+(j===4?13:j===0?15:10),0])
 dest.push(['Farm',135,147,0],['West tunnel',-299,tz,-pi/2],['East tunnel',299,tz,pi/2],['Bedroom PC',5.7,176.25,0])
 bunkers.forEach(b=>dest.push([b.name,b.x,b.z+(b.tunnel?2.91:4.51),0]))
 dest.push(['Meat Works',268,204,0],['Fire Lookout',-72,212,0])
-dest.forEach(([n,x,z,a],i)=>{let b=document.createElement('button');b.textContent=String(i+1).padStart(2,'0')+'　 '+n;b.onclick=()=>teleport(x,z,a);$('places').appendChild(b)})
+dest.forEach(([name],i)=>{
+ const button=document.createElement('button')
+ button.textContent=String(i+1).padStart(2,'0')+'　 '+name
+ button.onclick=()=>{
+  if(mapAdmin){sendLive({type:'teleport',index:i});play();return}
+  markedPlace=i
+  drawMap()
+ }
+ $('places').appendChild(button)
+})
 function showMap(){
- if(typeof sendLive==='function')for(const button of $('places').children)button.disabled=true
  modeTo('map')
+ drawMap()
+}
+function drawMap(){
+ Array.from($('places').children).forEach((button,i)=>{
+  button.setAttribute('aria-pressed',String(i===markedPlace))
+  button.title=mapAdmin?'Teleport':'Highlight on map'
+ })
  const c=$('plot').getContext('2d');c.fillStyle='#d3c7a7';c.fillRect(0,0,800,800)
  c.save();c.translate(400,400)
  c.fillStyle='#646b50a0';for(let [x,z] of trees)c.fillRect(x,z,2,3)
@@ -163,8 +179,28 @@ function showMap(){
  c.beginPath();line.getPoints(120).forEach(({x,z})=>c.lineTo(x,z));c.strokeStyle='#7b5739';c.lineWidth=5;c.stroke()
  }
  c.font='bold 17px monospace';c.textAlign='center'
- dest.forEach(([n,x,z],i)=>{if(i===8)return;if(i===9)x-=14;let Z=i<5?sites[i][2]:i===5?137:z;c.fillStyle='#172b28';c.beginPath();c.arc(x,Z,17,0,TAU);c.fill();c.fillStyle='#fff7dc';c.fillText(String(i+1).padStart(2,'0'),x,Z+6)})
- c.fillStyle='#442d22';c.fillText('N  ↑',0,-361);c.fillText('RAILWAY   /   09',0,tz-33)
+ c.fillStyle='#442d22';c.fillText('N  ↑',0,-361);c.fillText('RAILWAY',0,tz-33)
+ function marker(i){
+  let [,x,z]=dest[i]
+  if(i<5)z=sites[i][2]
+  if(i===5)z=137
+  if(i===9)x-=14
+  // Separate the bedroom PC from the lodge, which shares its location.
+  if(i===8){
+   c.strokeStyle='#442d22';c.lineWidth=2;c.beginPath();c.moveTo(x,z);x+=32;z-=32;c.lineTo(x,z);c.stroke()
+  }
+  const active=i===markedPlace
+  c.save()
+  if(active){c.shadowBlur=22;c.shadowColor='#ff9100';c.strokeStyle='#512908';c.lineWidth=4}
+  c.fillStyle=active?'#ffba39':'#172b28'
+  c.beginPath();c.arc(x,z,active?21:17,0,TAU);c.fill()
+  if(active)c.stroke()
+  c.fillStyle=active?'#271b0a':'#fff7dc'
+  c.fillText(String(i+1).padStart(2,'0'),x,z+6)
+  c.restore()
+ }
+ dest.forEach((_,i)=>{if(i!==markedPlace)marker(i)})
+ if(markedPlace>=0)marker(markedPlace)
  c.translate(p.x,p.z);c.rotate(-yaw);c.fillStyle='#ce3d1a';c.beginPath();c.moveTo(0,-16);c.lineTo(10,11);c.lineTo(0,6);c.lineTo(-10,11);c.closePath();c.fill();c.strokeStyle='white';c.lineWidth=2;c.stroke();c.restore()
  $('clues').textContent='Tunnel　'+[0,1,2,3,4,5].map(i=>[...collected].find(s=>s[i]!=='_')?.[i]||'_').join('')
 }

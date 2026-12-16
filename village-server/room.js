@@ -62,9 +62,9 @@
   }
   g.frame={id:u.id,t,scale,open:ease(t,1,1.72)*(1-chew),mouth:mouth.toArray()}
  }
- function join(id,name,send){
-  const u={id,name,send,pos:spawn(),angle:0,pitch:0,pose:0,light:false,seated:false,stun:0,credit:1.8,cards:new Set(),saved:new Set(),master:false,manor:false}
-  people.set(id,u);send({type:'hello',id,pos:u.pos.toArray(),bones:rig.bones.map(b=>b.name)})
+ function join(id,name,send,admin=false){
+  const u={id,name,send,admin,pos:spawn(),angle:0,pitch:0,pose:0,light:false,seated:false,stun:0,credit:1.8,cards:new Set(),saved:new Set(),master:false,manor:false}
+  people.set(id,u);send({type:'hello',id,admin,pos:u.pos.toArray(),bones:rig.bones.map(b=>b.name)})
   return u
  }
  function leave(id){
@@ -77,6 +77,14 @@
   if(clock<u.stun)return
   select(u)
   const near=(x,z,d=3)=>Math.hypot(p.x-x,p.z-z)<d
+  if(m.type==='teleport'){
+   if(!u.admin||!Number.isInteger(m.index)||!dest[m.index])return
+   const [,x,z,angle]=dest[m.index],pos=landingPoint(x,z)
+   if(!pos)return
+   u.pos.fromArray(pos);u.seated=false;u.pose=0;u.angle=angle;u.pitch=0
+   u.send({type:'teleported',pos,angle})
+   return
+  }
   if(m.type==='move'){
    if(![m.x,m.z,m.yaw,m.pitch].every(Number.isFinite)||Math.abs(m.x)>345||Math.abs(m.z)>345)return
    u.angle=m.yaw%TAU;u.pitch=T.MathUtils.clamp(m.pitch,-1.48,1.48);u.light=!!m.light

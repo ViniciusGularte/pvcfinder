@@ -7,6 +7,6 @@
   },
   "scripts": {
     "start": "node server.cjs",
-    "test": "node check.cjs && node card-test.cjs && node multiplayer-test.cjs"
+    "test": "node check.cjs && node card-test.cjs && node multiplayer-test.cjs && node map-test.cjs"
   }
 }

@@ -1,3 +1,8 @@
+const {createHash}=require('node:crypto')
+function isAdmin(token){
+ return typeof token==='string'&&token.length===64&&
+  createHash('sha256').update(token).digest('hex')===process.env.VILLAGE_ADMIN_HASH
+}
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path')
 const {WebSocketServer}=require('ws')
 const room=require('./world-server.cjs')(),max=10
@@ -34,7 +39,7 @@ wss.on('connection',(s,req)=>{
    if(room.people.size>=max)return s.close(1008,'Village full')
    const id=++count,name=m.nick||'Guest_'+id
    if([...room.people.values()].some(u=>u.name.toLowerCase()===name.toLowerCase()))return s.close(1008,'Nickname taken')
-   s.user=room.join(id,name,data=>{if(s.readyState===1)s.send(JSON.stringify(data))})
+   s.user=room.join(id,name,data=>{if(s.readyState===1)s.send(JSON.stringify(data))},isAdmin(m.admin))
    broadcast({type:'line',text:name+' joined'});return
   }
   if(m.type==='chat'){

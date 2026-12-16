@@ -8,7 +8,8 @@ function joinVillage(nick){
  ws=new WebSocket(location.hostname==='pvcstorefinder.vercel.app'
    ? 'wss://api.theyasked.co/village/live'
    : (location.protocol==='https:'?'wss://':'ws://')+location.host+'/live')
- ws.onopen=()=>ws.send(JSON.stringify({type:'join',nick}))
+ const admin=new URLSearchParams(location.hash.slice(1)).get('admin')
+ ws.onopen=()=>ws.send(JSON.stringify({type:'join',nick,admin}))
  ws.onclose=ev=>{
   if(chatting)closeChat(false)
   document.exitPointerLock?.()
@@ -19,8 +20,12 @@ function joinVillage(nick){
  }
  ws.onmessage=ev=>{
   const m=JSON.parse(ev.data)
-  if(m.type==='hello'){myId=m.id;p.fromArray(m.pos);boneNames=m.bones;return}
+  if(m.type==='hello'){mapAdmin=m.admin===true;myId=m.id;p.fromArray(m.pos);boneNames=m.bones;return}
   if(m.type==='line'){chatLine(m);return}
+  if(m.type==='teleported'){
+   p.fromArray(m.pos);yaw=m.angle;pitch=0;sitting=null;shift.pose=0
+   beam.intensity=coord(p.x,p.z)?0:124;say(area());return
+  }
   if(m.type==='correct'){p.fromArray(m.pos);return}
   if(m.type==='grab'){
    if(chatting)closeChat(false)
