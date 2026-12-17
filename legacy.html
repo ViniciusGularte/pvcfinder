@@ -1226,6 +1226,34 @@
         transform: rotate(180deg);
       }
 
+      .market-filters {
+        display: flex; align-items: end; gap: 10px; flex-wrap: wrap;
+        padding-top: 10px; border-top: 1px solid var(--border);
+      }
+      .market-filters label {
+        display: grid; gap: 5px; font-size: 13px; color: var(--text);
+      }
+      .market-filters :is(select,input,button) {
+        min-width: 0; height: 33px; padding: 0 9px; font: inherit;
+        background: #17110c; color: var(--text-bright); color-scheme: dark;
+        border: 1px solid var(--border-mid); border-radius: 4px;
+      }
+      .market-filters input { width: 100px; }
+      .market-filters button { cursor: pointer; font-size: 13px; color: #ffc273; }
+      .market-filters :focus-visible { outline: 2px solid #ffb54a; }
+      .unit-quote {
+        display: flex; flex-wrap: wrap; gap: 4px 12px; justify-content: space-between;
+        color: var(--text-bright); font-size: 13px; line-height: 1.4; margin-top: 8px;
+        font-variant-numeric: tabular-nums;
+      }
+      .unit-quote small { font: inherit; color: var(--text-muted); }
+      .unit-quote .below { color: var(--stock-ok); }
+      @media (max-width: 768px) {
+        .market-filters { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+        .market-filters :is(input,select) { width: 100%; font-size: 16px; }
+        .market-filters button { grid-column: 1/-1; }
+      }
+
       .filter-groups {
         display: grid;
         gap: 10px;
@@ -3414,6 +3442,27 @@
           height: 92px;
         }
       }
+      .quote-link {
+        background: transparent; border: 0; color: #ffc273; cursor: pointer;
+        font: inherit; padding: 0; text-decoration: underline; text-underline-offset: 3px;
+      }
+      .feature-modal-panel:has(.quote-columns) { width: min(960px,100%); }
+      .quote-guide { margin: 0 0 14px; color: var(--text); line-height: 1.5; }
+      .quote-columns { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px; }
+      .quote-columns h3 { font-size: 17px; margin: 0 0 8px; color: #ffc273; }
+      .quote-row { display: flex; flex-wrap: wrap; gap: 5px 12px; justify-content: space-between;
+        padding: 12px 0; border-top: 1px solid var(--border); color: var(--text-bright);
+        overflow-wrap: anywhere; text-decoration: none; }
+      .quote-row b { color: var(--stock-ok); font-size: 14px; }
+      .quote-row span { width: 100%; color: var(--text); font-size: 14px; }
+      .quote-row:hover strong { text-decoration: underline; }
+      @media (max-width: 768px) {
+        .filter-bar.mobile-open .filter-groups { grid-template-columns: minmax(0,1fr); }
+        .filter-groups .sort-chips { flex-wrap: wrap; }
+        .filter-groups .sort-chips button { padding: 7px 10px; }
+        .market-filters label { min-width: 0; }
+        .quote-columns { grid-template-columns: minmax(0,1fr); }
+      }
     </style>
   </head>
   <body class="loading-locked">
@@ -3605,6 +3654,7 @@
                     <button class="sort-chip" type="button" data-sort="price">
                       Lowest Price
                     </button>
+                    <button class="sort-chip" type="button" data-sort="highest">Highest Price</button>
                     <button class="sort-chip" type="button" data-sort="stock">
                       Most Stock
                     </button>
@@ -3615,12 +3665,6 @@
                 </div>
 
                 <div class="toggle-row">
-                  <label class="toggle admin-toggle">
-                    <input id="adminOnlyToggle" type="checkbox" />
-                    <span class="toggle-box" aria-hidden="true"></span>
-                    <span class="toggle-label">Admin shops only</span>
-                  </label>
-
                   <label class="toggle">
                     <input id="inStockOnlyToggle" type="checkbox" checked />
                     <span class="toggle-box" aria-hidden="true"></span>
@@ -3695,13 +3739,55 @@
                       type="button"
                       data-intent="sell"
                     >
-                      Selling
+                      Shops selling
                     </button>
                     <button class="intent-chip" type="button" data-intent="buy">
-                      Buying
+                      Shops buying
                     </button>
                   </div>
                 </div>
+              </div>
+              <div class="market-filters" id="marketFilters">
+                <label>Shop type
+                  <select name="shopType">
+                    <option value="">All shops</option>
+                    <option value="player">Player shops</option>
+                    <option value="admin">Admin shops</option>
+                  </select>
+                </label>
+                <label>Payment
+                  <select name="payment">
+                    <option value="">Any payment</option>
+                    <option value="emerald">Emeralds</option>
+                    <option value="diamond">Diamonds</option>
+                    <option value="netherite">Netherite</option>
+                    <option value="debris">Ancient debris</option>
+                    <option value="gold">Gold</option>
+                    <option value="iron">Iron</option>
+                    <option value="barter">Item barter</option>
+                    <option value="mixed">Mixed payment</option>
+                  </select>
+                </label>
+                <label>World
+                  <select name="dimension">
+                    <option value="">All worlds</option>
+                    <option value="overworld">Overworld</option>
+                    <option value="nether">Nether</option>
+                    <option value="end">The End</option>
+                  </select>
+                </label>
+                <label>Min stock<input name="minStock" type="number" min="1" step="1" placeholder="Any"></label>
+                <label>Min emeralds / unit<input name="minPrice" type="number" min="0" step="any" placeholder="0"></label>
+                <label>Max emeralds / unit<input name="maxPrice" type="number" min="0" step="any" placeholder="Any"></label>
+                <label>Market comparison
+                  <select name="deal">
+                    <option value="">All offers</option>
+                    <option value="priced">Known unit price</option>
+                    <option value="below">Below median</option>
+                    <option value="20">20%+ below median</option>
+                  </select>
+                </label>
+                <button type="button" id="resetMarket">Reset market filters</button>
               </div>
             </div>
           </div>
@@ -3797,6 +3883,7 @@
     </div>
 
     <script src="data/item-textures.js"></script>
+    <script src="/data/market-prices.js"></script>
     <script src="data/admin-shops.js"></script>
     <script>
       const CONFIG = {
@@ -3910,6 +3997,8 @@
 
       const marketDisplayOrder = ["emerald", "diamond", "netherite"];
 
+      const { buildMarketContext, computePaymentMarketValue } = marketPrices;
+      const marketControls = [...document.querySelectorAll("#marketFilters [name]")];
       const refs = {
         loadingScreen: document.getElementById("loadingScreen"),
         loadingStatus: document.getElementById("loadingStatus"),
@@ -3933,7 +4022,6 @@
         intentChips: document.getElementById("intentChips"),
         mobileFilterToggle: document.getElementById("mobileFilterToggle"),
         mobileFilterCount: document.getElementById("mobileFilterCount"),
-        adminOnlyToggle: document.getElementById("adminOnlyToggle"),
         inStockOnlyToggle: document.getElementById("inStockOnlyToggle"),
         includeShulkerToggle: document.getElementById("includeShulkerToggle"),
         onlyShulkerToggle: document.getElementById("onlyShulkerToggle"),
@@ -3960,7 +4048,6 @@
         searchScope: "item",
         tradeIntent: "both",
         mobileFiltersOpen: false,
-        adminOnly: false,
         inStockOnly: true,
         includeShulker: true,
         onlyShulker: false,
@@ -4174,6 +4261,15 @@
           syncMobileFilterUI();
         });
 
+        marketControls.forEach(control => control.addEventListener("input", () => {
+          if (control.type === "number" && control.valueAsNumber < 0) control.value = "";
+          renderAll();
+        }));
+        document.getElementById("resetMarket").addEventListener("click", () => {
+          marketControls.forEach(control => control.value = "");
+          renderAll();
+        });
+
         refs.sortChips.addEventListener("click", (event) => {
           const button = event.target.closest("[data-sort]");
           if (!button) {
@@ -4213,12 +4309,6 @@
 
         refs.inStockOnlyToggle.addEventListener("change", () => {
           state.inStockOnly = refs.inStockOnlyToggle.checked;
-          closeMobileFiltersIfNeeded();
-          renderAll();
-        });
-
-        refs.adminOnlyToggle.addEventListener("change", () => {
-          state.adminOnly = refs.adminOnlyToggle.checked;
           closeMobileFiltersIfNeeded();
           renderAll();
         });
@@ -4264,6 +4354,8 @@
           }
 
           const filter = button.getAttribute("data-remove-filter");
+          const control = marketControls.find(input => input.name === filter);
+          if (control) control.value = "";
           if (filter === "query") {
             refs.searchInput.value = "";
             state.query = "";
@@ -4277,9 +4369,6 @@
           } else if (filter === "stock") {
             refs.inStockOnlyToggle.checked = false;
             state.inStockOnly = false;
-          } else if (filter === "admin") {
-            refs.adminOnlyToggle.checked = false;
-            state.adminOnly = false;
           } else if (filter === "shulker") {
             refs.includeShulkerToggle.checked = true;
             state.includeShulker = true;
@@ -4295,6 +4384,12 @@
         });
 
         refs.resultsGrid.addEventListener("click", (event) => {
+          const compare = event.target.closest("[data-compare]");
+          if (compare) {
+            const selected = getListingById(compare.dataset.compare);
+            if (selected) openOfferComparison(selected);
+            return;
+          }
           const coordsCopy = event.target.closest("[data-copy-coords]");
           if (coordsCopy) {
             const value = coordsCopy.getAttribute("data-copy-coords") || "";
@@ -4752,15 +4847,14 @@
         const store = readMarketHistoryStore();
         grouped.forEach((entry, itemId) => {
           const available = entry.offers.filter((offer) => offer.available);
-          const priced = available.length ? available : entry.offers;
-          const prices = priced
+          const prices = available
             .map((offer) => offer.price)
             .filter(Number.isFinite);
           if (!prices.length) {
             return;
           }
 
-          const cheapest = priced
+          const cheapest = available
             .slice()
             .sort((left, right) => left.price - right.price)[0];
           const row = {
@@ -5081,6 +5175,7 @@
       function getSellItemOptions() {
         const byKey = new Map();
         state.listings.forEach((listing) => {
+          if (!listing.stock) return;
           const price = getListingUnitPrice(listing);
           if (!listing.marketKey || !Number.isFinite(price)) {
             return;
@@ -5159,7 +5254,7 @@
           state.listings
             .filter((listing) => listing.marketKey === marketKey)
             .sort((left, right) => {
-              return compareNullableNumber(
+              return Number(right.stock > 0) - Number(left.stock > 0) || compareNullableNumber(
                 getListingUnitPrice(left),
                 getListingUnitPrice(right),
               );
@@ -5405,11 +5500,11 @@
       function buildAnalyticsInsights(summary, daily, stores, rows, mode) {
         const higherIsBetter = mode === "sell";
         const safeDaily = (Array.isArray(daily) ? daily : [])
-          .filter((day) => Number.isFinite(Number(day.low)))
+          .filter((day) => day.low != null && Number.isFinite(Number(day.low)))
           .map((day) => ({
             ...day,
             low: Number(day.low),
-            average: Number.isFinite(Number(day.average))
+            average: day.average != null && Number.isFinite(Number(day.average))
               ? Number(day.average)
               : null,
           }))
@@ -5419,11 +5514,11 @@
         const safeStores = (Array.isArray(stores) ? stores : [])
           .map((store) => ({
             ...store,
-            low: Number.isFinite(Number(store.low)) ? Number(store.low) : null,
-            current: Number.isFinite(Number(store.current))
+            low: store.low != null && Number.isFinite(Number(store.low)) ? Number(store.low) : null,
+            current: store.current != null && Number.isFinite(Number(store.current))
               ? Number(store.current)
               : null,
-            average: Number.isFinite(Number(store.average))
+            average: store.average != null && Number.isFinite(Number(store.average))
               ? Number(store.average)
               : null,
           }))
@@ -5453,27 +5548,17 @@
           .map((day) => day.average)
           .filter(Number.isFinite);
         const latestDay = safeDaily[safeDaily.length - 1] || null;
-        const currentPrice = Number.isFinite(
-          Number(summary && summary.currentPrice),
-        )
-          ? Number(summary.currentPrice)
-          : latestDay
-            ? latestDay.low
-            : safeStores[0]
-              ? safeStores[0].current || safeStores[0].low
-              : null;
-        const bestPrice = Number.isFinite(
-          Number(summary && summary.historicalLow),
-        )
+        const currentPrice = summary && "currentPrice" in summary
+          ? (summary.currentPrice == null ? null : Number(summary.currentPrice))
+          : (safeStores.find(store => Number.isFinite(store.current))?.current ?? latestDay?.low ?? null);
+        const bestPrice = summary?.historicalLow != null && Number.isFinite(Number(summary.historicalLow))
           ? Number(summary.historicalLow)
           : dailyLows.length
             ? higherIsBetter
               ? Math.max(...dailyLows)
               : Math.min(...dailyLows)
             : null;
-        const typicalLow = Number.isFinite(
-          Number(summary && summary.typicalLow),
-        )
+        const typicalLow = summary?.typicalLow != null && Number.isFinite(Number(summary.typicalLow))
           ? Number(summary.typicalLow)
           : median(dailyLows);
         const storesSelling = Number.isFinite(
@@ -5485,7 +5570,7 @@
             : 0;
         const averagePrice = dailyAverages.length
           ? averageNumbers(dailyAverages)
-          : Number.isFinite(Number(summary && summary.average7d))
+          : summary?.average7d != null && Number.isFinite(Number(summary.average7d))
             ? Number(summary.average7d)
             : null;
         const totalStock = Number.isFinite(
@@ -5497,7 +5582,7 @@
             : 0;
         const cheapestStore =
           (summary && summary.cheapestStore) ||
-          (safeStores[0] ? safeStores[0].storeName : "");
+          (safeStores.find(store => Number.isFinite(store.current))?.storeName || "");
         const dataDays = Number.isFinite(Number(summary && summary.dataDays))
           ? Number(summary.dataDays)
           : safeDaily.length;
@@ -5601,9 +5686,10 @@
         return [
           '<div class="analytics-price-guide">',
           "<strong>Price language:</strong> every number is an estimated per-item value. ",
-          "Emeralds are the base because most shops price from emerald trades. ",
+          "All values use emeralds as the base currency. ",
           ratios.length ? escapeHtml(ratios.join(" · ")) + ". " : "",
-          "Diamond and netherite amounts are live estimates from current player offers, not fixed server rules.",
+          "Exchange rates use in-stock player currency trades. ",
+          "Discounts use the median of the best unit price from each of at least three player sellers. Admin shops are excluded from this benchmark.",
           "</div>",
         ].join("");
       }
@@ -5622,8 +5708,8 @@
           }))
           .filter((entry) => Number.isFinite(entry.price));
         const available = offers.filter((entry) => entry.available);
-        const prices = offers.map((entry) => Number(entry.price));
-        const cheapest = offers
+        const prices = available.map((entry) => Number(entry.price));
+        const cheapest = available
           .slice()
           .sort((left, right) => left.price - right.price)[0];
         const averagePrice = averageNumbers(prices);
@@ -5651,11 +5737,11 @@
           historyRows.length ? historyRows : [currentHistoryRow]
         ).map((row) => ({
           date: row.date || "current",
-          low: Number.isFinite(Number(row.low)) ? Number(row.low) : null,
-          average: Number.isFinite(Number(row.average))
+          low: row.low != null && Number.isFinite(Number(row.low)) ? Number(row.low) : null,
+          average: row.average != null && Number.isFinite(Number(row.average))
             ? Number(row.average)
             : null,
-          high: Number.isFinite(Number(row.high)) ? Number(row.high) : null,
+          high: row.high != null && Number.isFinite(Number(row.high)) ? Number(row.high) : null,
           stores: numberOrZero(row.stores),
           availableStores: numberOrZero(row.availableStores),
           offers: numberOrZero(row.offers),
@@ -5664,10 +5750,10 @@
         }));
         const latestDaily = daily[daily.length - 1] || currentHistoryRow;
         const lowValues = daily
-          .map((row) => Number(row.low))
+          .map((row) => row.low)
           .filter(Number.isFinite);
         const averageValues = daily
-          .map((row) => Number(row.average))
+          .map((row) => row.average)
           .filter(Number.isFinite);
 
         return {
@@ -5678,7 +5764,7 @@
             average7d: averageNumbers(averageValues),
             average30d: averageNumbers(averageValues),
             typicalLow: averageNumbers(lowValues),
-            storesSelling: latestDaily.availableStores,
+            storesSelling: currentHistoryRow.availableStores,
             totalStoresSeen: new Set(available.map((entry) => entry.store_name))
               .size,
             cheapestStore: cheapest ? cheapest.store_name : "",
@@ -5686,7 +5772,7 @@
             latestDate: latestDaily.date || "current",
             dataDays: daily.length,
             samples: available.length,
-            totalStock: latestDaily.totalStock,
+            totalStock: currentHistoryRow.totalStock,
           },
           daily,
           stores: offers
@@ -5706,9 +5792,10 @@
       function buildSellToShopsAnalytics(selectedListing) {
         const offers = state.listings
           .map((listing) => {
+            if (listing.paymentParts.some(part => part.marketKey !== selectedListing.marketKey)) return null;
             const matchedUnits = listing.paymentParts.reduce((sum, part) => {
               return part.marketKey === selectedListing.marketKey
-                ? sum + part.comparableUnits
+                ? sum + part.itemAmount
                 : sum;
             }, 0);
             const payoutValue = getResultOfferMarketValue(listing);
@@ -5805,7 +5892,7 @@
 
       function buildChartSection(daily, insights, mode) {
         const points = (Array.isArray(daily) ? daily : [])
-          .filter((day) => Number.isFinite(Number(day.low)))
+          .filter((day) => day.low != null && Number.isFinite(Number(day.low)))
           .slice(-30);
         const values = points.map((day) => Number(day.low));
 
@@ -6530,13 +6617,12 @@
       }
 
       function clearFilters() {
+        marketControls.forEach(control => control.value = "");
         refs.searchInput.value = "";
-        refs.adminOnlyToggle.checked = false;
         refs.inStockOnlyToggle.checked = true;
         refs.includeShulkerToggle.checked = true;
         refs.onlyShulkerToggle.checked = false;
         state.query = "";
-        state.adminOnly = false;
         state.inStockOnly = true;
         state.includeShulker = true;
         state.onlyShulker = false;
@@ -6678,7 +6764,7 @@
           state.sort,
           state.searchScope,
           state.tradeIntent,
-          state.adminOnly ? "1" : "0",
+          ...marketControls.map(control => control.value),
           state.inStockOnly ? "1" : "0",
           state.includeShulker ? "1" : "0",
           state.onlyShulker ? "1" : "0",
@@ -6691,10 +6777,9 @@
       function renderResultsMeta(listings) {
         const tags = buildActiveFilterTags();
         const shouldShow = Boolean(
-          state.query ||
+          tags.length || state.query ||
             state.searchScope !== "item" ||
             state.tradeIntent !== "both" ||
-            state.adminOnly ||
             state.inStockOnly ||
             !state.includeShulker ||
             state.onlyShulker ||
@@ -6761,10 +6846,6 @@
           tags.push(buildFilterTag("stock", "in stock"));
         }
 
-        if (state.adminOnly) {
-          tags.push(buildFilterTag("admin", "admin shops"));
-        }
-
         if (!state.includeShulker) {
           tags.push(buildFilterTag("shulker", "no shulker boxes"));
         }
@@ -6776,13 +6857,14 @@
         if (state.sort !== "relevance") {
           const labelMap = {
             price: "lowest price",
+            highest: "highest price",
             stock: "most stock",
             alpha: "a-z",
           };
           tags.push(buildFilterTag("sort", labelMap[state.sort] || state.sort));
         }
 
-        return tags;
+        return tags.concat(marketFilterTags());
       }
 
       function buildFilterTag(filter, label) {
@@ -6866,65 +6948,141 @@
         renderGrid(state.filtered);
       }
 
+      function marketFilterTags() {
+        return marketControls.filter(control => control.value !== "").map(control => {
+          const text = control.selectedOptions
+            ? control.selectedOptions[0].textContent
+            : control.parentElement.textContent.trim() + " " + control.value;
+          return buildFilterTag(control.name, text);
+        });
+      }
+
+      function availableUnits(listing) {
+        return listing.offerStock * listing.activeComparison.units;
+      }
+
+      function matchesMarketFilters(listing, filters) {
+        const comparison = listing.activeComparison;
+        const value = comparison.unitValue;
+        if (filters.shopType && listing.isAdminShop !== (filters.shopType === "admin")) return false;
+        if (filters.dimension && listing.dimension !== filters.dimension) return false;
+        if (filters.payment && listing.paymentKind !== filters.payment) return false;
+        if (filters.minStock && !listing.isAdminShop &&
+            availableUnits(listing) < Number(filters.minStock)) return false;
+        if ((filters.minPrice || filters.maxPrice || filters.deal) && !Number.isFinite(value)) return false;
+        if (filters.minPrice && value < Number(filters.minPrice)) return false;
+        if (filters.maxPrice && value > Number(filters.maxPrice)) return false;
+        if (filters.deal === "below" || filters.deal === "20") {
+          const delta = comparableDelta(listing);
+          return delta !== null && (filters.deal === "below" ? delta < -1e-9 : delta <= -0.2 + 1e-9);
+        }
+        return true;
+      }
+
+      function comparableDelta(listing) {
+        if (listing.isAdminShop || !listing.stock || listing.marketSampleCount < 3 ||
+            listing.activeComparison.source === "buy") return null;
+        return listing.marketDeltaRatio;
+      }
+
+      function openOfferComparison(selected) {
+        const payment = selected.paymentParts[0];
+        const buying = selected.activeComparison.source === "buy" && payment &&
+          selected.paymentParts.every(part => part.marketKey === payment.marketKey);
+        const key = buying ? payment.marketKey : selected.marketKey;
+        const title = buying ? payment.text.replace(/^\d+\s+/, "") : selected.displayName;
+        const sellers = new Map(), buyers = new Map();
+        for (const offer of state.listings) {
+          if (!offer.stock) continue;
+          const owner = offer.shopOwner.toLowerCase();
+          if (offer.marketKey === key) {
+            const price = getListingUnitPrice(offer);
+            if (Number.isFinite(price) && price < (sellers.get(owner)?.price ?? Infinity)) {
+              sellers.set(owner, { offer, price });
+            }
+          }
+          if (offer.paymentParts.length && offer.paymentParts.every(part => part.marketKey === key)) {
+            const value = getResultOfferMarketValue(offer);
+            if (!Number.isFinite(value)) continue;
+            const price = value / offer.totalPaymentItemAmount;
+            if (price > (buyers.get(owner)?.price ?? 0)) buyers.set(owner, { offer, price });
+          }
+        }
+
+        function column(label, offers, direction) {
+          const best = [...offers.values()].sort((a, b) => direction * (a.price - b.price));
+          const rows = best.slice(0, 8).map(({ offer, price }) => {
+            const give = offer.paymentParts.map(part => part.text).join(" + ");
+            const receive = offer.resultAmount + " × " + offer.displayName;
+            return '<a class="quote-row" target="_blank" rel="noopener noreferrer" href="' +
+              escapeAttribute(offer.mapUrl) + '"><strong>' + escapeHtml(offer.shopName) +
+              ' ↗</strong><b>' + escapeHtml(formatPrice(price)) + '</b><span>' +
+              escapeHtml(offer.shopOwner + " · " + give + " → " + receive) + "</span></a>";
+          });
+          return '<section><h3>' + label + ' (' + best.length + ')</h3>' +
+            (rows.join("") || '<p>No comparable offers in stock.</p>') + "</section>";
+        }
+
+        const stats = state.market.productStats[key];
+        const reference = stats?.count >= 3
+          ? "Median " + formatPrice(stats.median) + " per unit · " + stats.count + " player sellers"
+          : "Fewer than three player sellers with a known price";
+        openFeatureModal({
+          kicker: "PRICE CHECK",
+          title,
+          subtitle: reference,
+          bodyHtml: '<p class="quote-guide">Best in-stock offer per owner across all shops. Prices are estimates per unit. Select a shop to open its map.</p>' +
+            '<div class="quote-columns">' + column("Buy from shops", sellers, 1) +
+            column("Sell to shops", buyers, -1) + "</div>" + buildAnalyticsPriceGuide(),
+        });
+      }
+
+      function unitQuote(listing) {
+        const { unitValue, label, source } = listing.activeComparison;
+        const compare = '<button class="quote-link" type="button" data-compare="' +
+          escapeAttribute(listing.id) + '">Compare</button>';
+        if (!Number.isFinite(unitValue)) return '<div class="unit-quote">' + compare + "</div>";
+        const delta = comparableDelta(listing);
+        let note = "";
+        if (Number.isFinite(delta)) {
+          const percent = Math.round(Math.abs(delta) * 100);
+          const difference = percent === 0 ? "Near median" :
+            percent + "% " + (delta < 0 ? "below" : "above") + " median";
+          note = '<small class="' + (delta < 0 ? "below" : "") + '">' +
+            difference + " · " + listing.marketSampleCount + " sellers</small>";
+        }
+        return '<div class="unit-quote"><span>' + (source === "buy" ? "Payout " : "") +
+          escapeHtml(formatPrice(unitValue)) + " / " + label + "</span>" + note + compare + "</div>";
+      }
+
       function filterAndSortListings() {
+        const filters = Object.fromEntries(marketControls.map(control => [control.name, control.value]));
         const terms = tokenize(state.query);
         const exactPhrase = getExactSearchPhrase();
         const filtered = state.listings.filter((listing) => {
-          if (state.adminOnly && !listing.isAdminShop) {
-            return false;
-          }
-
           if (state.inStockOnly && listing.stock === 0) {
             return false;
           }
 
-          if (!state.includeShulker && listing.isShulker) {
-            if (!terms.length) {
-              return false;
-            }
-
-            const directMatch = terms.every((term) =>
-              listing.directSearch.includes(term),
-            );
-            if (!directMatch) {
-              return false;
-            }
-          }
+          if (!state.includeShulker && listing.isShulker) return false;
 
           if (state.onlyShulker && !listing.isShulker) {
             return false;
           }
 
-          if (!terms.length) {
-            listing.matchScore = 0;
-            listing.activeComparison = buildActiveComparison(
-              listing,
-              terms,
-              exactPhrase,
-            );
-            return true;
-          }
-
-          const matches = doesListingMatchScope(listing, terms, exactPhrase);
-          if (!matches) {
-            return false;
-          }
-
-          listing.matchScore = computeMatchScore(listing, terms, exactPhrase);
-          listing.activeComparison = buildActiveComparison(
-            listing,
-            terms,
-            exactPhrase,
-          );
-          return true;
+          if (terms.length && !doesListingMatchScope(listing, terms, exactPhrase)) return false;
+          if (!terms.length) listing.activeMatchIntent = null;
+          listing.matchScore = terms.length ? computeMatchScore(listing, terms, exactPhrase) : 0;
+          listing.activeComparison = buildActiveComparison(listing, terms, exactPhrase);
+          return matchesMarketFilters(listing, filters);
         });
 
         filtered.sort((left, right) => {
-          if (state.sort === "price") {
-            const priceCompare = compareNullableNumber(
-              left.activeComparison.unitValue,
-              right.activeComparison.unitValue,
-            );
+          if (state.sort === "price" || state.sort === "highest") {
+            const a = left.activeComparison.unitValue;
+            const b = right.activeComparison.unitValue;
+            const priceCompare = state.sort === "highest" && Number.isFinite(a) && Number.isFinite(b)
+              ? b - a : compareNullableNumber(a, b);
             return (
               priceCompare ||
               compareNumber(left.priceRank, right.priceRank) ||
@@ -6936,7 +7094,7 @@
 
           if (state.sort === "stock") {
             return (
-              compareNumber(right.stock, left.stock) ||
+              compareNumber(availableUnits(right), availableUnits(left)) ||
               compareNumber(right.displayStock, left.displayStock) ||
               left.displayName.localeCompare(right.displayName)
             );
@@ -7066,6 +7224,7 @@
           '  <div class="card-divider"></div>',
           '  <div class="card-price">' +
             buildPriceLine(listing, terms, tradeMode, comparison) +
+            unitQuote(listing) +
             "</div>",
           enchantsSection,
           shulkerSection,
@@ -7714,10 +7873,6 @@
               (sum, part) => sum + part.itemAmount,
               0,
             );
-            const totalPaymentComparableUnits = payments.reduce(
-              (sum, part) => sum + part.comparableUnits,
-              0,
-            );
             const coords = parseCoords(shop.location);
             const mapUrl = buildMapUrl(shop.world, coords);
             const searchType = formatType(resultItem.type);
@@ -7835,6 +7990,10 @@
               shopNameNorm: normalizeForSearch(shopName),
               shopOwnerNorm: normalizeForSearch(shopOwner),
               world: shop.world || "World",
+              dimension: /nether/i.test(shop.world) ? "nether" :
+                /the_end/i.test(shop.world) ? "end" : "overworld",
+              paymentKind: new Set(payments.map(part => part.currencyBase || part.marketKey)).size > 1
+                ? "mixed" : payments[0]?.currencyBase || "barter",
               resultType: resultItem.type || "",
               resultAmount: numberOrZero(resultItem.amount) || 1,
               displayName,
@@ -7870,7 +8029,6 @@
               priceRank,
               totalPaymentUnits,
               totalPaymentItemAmount,
-              totalPaymentComparableUnits,
               coords,
               mapUrl,
               outputUnits,
@@ -8085,7 +8243,6 @@
 
         return {
           itemAmount: amount,
-          comparableUnits: currencyMeta ? amount * currencyMeta.factor : amount,
           textureType: type,
           marketKey,
           color,
@@ -8114,168 +8271,6 @@
         };
       }
 
-      function buildMarketContext(listings) {
-        const currencyValues = { emerald: 1 };
-        let productStats = buildProductStats(listings, currencyValues);
-
-        for (let pass = 0; pass < 12; pass += 1) {
-          const candidates = {};
-
-          listings.forEach((listing) => {
-            const stats = productStats[listing.marketKey];
-            if (!stats || !Number.isFinite(stats.median)) {
-              return;
-            }
-
-            if (
-              listing.resultCurrencyBase &&
-              listing.resultCurrencyFactor > 0
-            ) {
-              addNumberCandidate(
-                candidates,
-                listing.resultCurrencyBase,
-                stats.median / listing.resultCurrencyFactor,
-              );
-            }
-
-            const singleCurrencyQuote = getSingleCurrencyQuote(
-              listing.paymentParts,
-            );
-            if (!singleCurrencyQuote || listing.outputUnits <= 0) {
-              return;
-            }
-
-            addNumberCandidate(
-              candidates,
-              singleCurrencyQuote.base,
-              stats.median / (singleCurrencyQuote.units / listing.outputUnits),
-            );
-          });
-
-          let changed = false;
-
-          Object.entries(candidates).forEach(([base, values]) => {
-            if (base === "emerald") {
-              currencyValues.emerald = 1;
-              return;
-            }
-
-            const nextValue = median(values);
-            if (!Number.isFinite(nextValue) || nextValue <= 0) {
-              return;
-            }
-
-            const previous = currencyValues[base];
-            if (
-              !Number.isFinite(previous) ||
-              Math.abs(previous - nextValue) / nextValue > 0.02
-            ) {
-              changed = true;
-            }
-
-            currencyValues[base] = nextValue;
-          });
-
-          currencyValues.emerald = 1;
-          productStats = buildProductStats(listings, currencyValues);
-
-          if (!changed) {
-            break;
-          }
-        }
-
-        return { currencyValues, productStats };
-      }
-
-      function buildProductStats(listings, currencyValues) {
-        const groups = {};
-
-        listings.forEach((listing) => {
-          const paymentMarketValue = computePaymentMarketValue(
-            listing.paymentParts,
-            currencyValues,
-          );
-          if (
-            !Number.isFinite(paymentMarketValue) ||
-            listing.outputUnits <= 0
-          ) {
-            return;
-          }
-
-          addNumberCandidate(
-            groups,
-            listing.marketKey,
-            paymentMarketValue / listing.outputUnits,
-          );
-        });
-
-        return Object.entries(groups).reduce((stats, entry) => {
-          const key = entry[0];
-          const values = entry[1];
-          const sorted = values.slice().sort((left, right) => left - right);
-          const sum = sorted.reduce((total, value) => total + value, 0);
-
-          stats[key] = {
-            count: sorted.length,
-            median: median(sorted),
-            average: sum / sorted.length,
-            low: sorted[0],
-            high: sorted[sorted.length - 1],
-          };
-
-          return stats;
-        }, {});
-      }
-
-      function computePaymentMarketValue(paymentParts, currencyValues) {
-        if (!Array.isArray(paymentParts) || !paymentParts.length) {
-          return null;
-        }
-
-        let total = 0;
-        for (const part of paymentParts) {
-          if (!part.currencyBase) {
-            return null;
-          }
-
-          const baseValue = currencyValues[part.currencyBase];
-          if (!Number.isFinite(baseValue)) {
-            return null;
-          }
-
-          total += part.currencyUnits * baseValue;
-        }
-
-        return total;
-      }
-
-      function getSingleCurrencyQuote(paymentParts) {
-        if (!Array.isArray(paymentParts) || !paymentParts.length) {
-          return null;
-        }
-
-        let base = null;
-        let units = 0;
-
-        for (const part of paymentParts) {
-          if (!part.currencyBase) {
-            return null;
-          }
-
-          if (!base) {
-            base = part.currencyBase;
-          }
-
-          if (part.currencyBase !== base) {
-            return null;
-          }
-
-          units += part.currencyUnits;
-        }
-
-        return base ? { base, units } : null;
-      }
-
       function buildActiveComparison(listing, terms, exactPhrase) {
         const broad = state.searchScope === "variant";
         const comparisonIntent =
@@ -8293,20 +8288,17 @@
             exactPhrase,
           );
           const resultOfferValue = getResultOfferMarketValue(listing);
-          const units =
-            matchedPaymentUnits ||
-            listing.totalPaymentComparableUnits ||
-            listing.totalPaymentUnits ||
-            listing.totalPaymentItemAmount ||
-            1;
+          const units = matchedPaymentUnits || listing.totalPaymentItemAmount;
+          const singleItem = listing.paymentParts.every(part =>
+            part.marketKey === listing.paymentParts[0].marketKey);
 
           return {
             units,
             label: matchedPaymentUnits ? "wanted item" : "payment item",
             source: "buy",
             unitValue:
-              Number.isFinite(resultOfferValue) && units > 0
-                ? units / resultOfferValue
+              singleItem && Number.isFinite(resultOfferValue) && units > 0
+                ? resultOfferValue / units
                 : null,
           };
         }
@@ -8317,23 +8309,11 @@
           exactPhrase,
         );
         const useShulkerMatch = matchedUnits > 0;
-        const units = useShulkerMatch
-          ? matchedUnits
-          : !terms.length && listing.isShulker && listing.shulkerTotalItems > 0
-            ? listing.shulkerTotalItems
-            : listing.outputUnits;
-        const label = useShulkerMatch ? "matched item" : "item";
-
+        const units = listing.outputUnits * (useShulkerMatch ? matchedUnits : 1);
         return {
           units,
-          label,
-          source: useShulkerMatch
-            ? "shulker-match"
-            : !terms.length &&
-                listing.isShulker &&
-                listing.shulkerTotalItems > 0
-              ? "shulker-total"
-              : "result",
+          label: useShulkerMatch ? "matched item" : listing.isShulker ? "box" : "item",
+          source: useShulkerMatch ? "shulker-match" : "result",
           unitValue:
             Number.isFinite(listing.paymentMarketValue) && units > 0
               ? listing.paymentMarketValue / units
@@ -8390,7 +8370,7 @@
             0,
           );
 
-          return sum + shulkerUnits + (matches ? part.comparableUnits : 0);
+          return sum + (shulkerUnits || (matches ? part.itemAmount : 0));
         }, 0);
       }
 
@@ -8407,12 +8387,8 @@
           }
         }
 
-        if (Number.isFinite(listing.marketAverageTotal)) {
+        if (listing.marketSampleCount >= 3 && Number.isFinite(listing.marketAverageTotal)) {
           return listing.marketAverageTotal;
-        }
-
-        if (Number.isFinite(listing.paymentMarketValue)) {
-          return listing.paymentMarketValue;
         }
 
         return null;
@@ -8578,18 +8554,6 @@
           escapeAttribute(String(label || type || "")) +
           '" loading="lazy" decoding="async" onerror="window.handleTextureError(this)" />'
         );
-      }
-
-      function addNumberCandidate(store, key, value) {
-        if (!Number.isFinite(value) || value <= 0) {
-          return;
-        }
-
-        if (!store[key]) {
-          store[key] = [];
-        }
-
-        store[key].push(value);
       }
 
       function buildExactLabelList(values) {
