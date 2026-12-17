@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="104" viewBox="0 0 600 104" shape-rendering="crispEdges">
+ <defs>
+  <g id="pine"><path fill="#152124" d="M0 0h2v5h2v5h2v3H4v3h3v4h2v4H3v3h5v4h3v4H2v6h-2v-6h-9v-4h3v-4h5v-3h-6v-4h2v-4h3v-3h-2v-3h2V5h2z"/></g>
+  <g id="home">
+   <path fill="#281f22" d="M0 0h34v27H0z"/><path fill="#161c21" d="M0 1h33v4H0zM1 5h3v22H1zm29 0h3v22h-3zM14 12h6v15h-6z"/>
+   <path fill="#573529" d="M-4-2h3v-4h4v-4h4v-4h4v-4h12v4h4v4h4v4h4v4h3v4H-4z"/>
+   <path fill="#a5542a" d="M-4-2h3v-4h4v-4h4v-4h4v-4h12v2H13v4H9v4H5v4H1v4h-5z"/>
+   <path fill="#ffab47" d="M6 10h5v6H6zm17 0h5v6h-5zM15-9h4v5h-4z"/>
+   <path fill="#ffdb85" d="M6 10h2v4H6zm17 0h2v4h-2z"/>
+  </g>
+  <g id="stall">
+   <path fill="#5f3726" d="M0 0h32v25H0z"/><path fill="#26191a" d="M3 4h26v12H3z"/>
+   <path fill="#b75828" d="M-2 0h2v-5h2v-5h28v5h2v5h2v5H-2z"/>
+   <path fill="#e8b862" d="M5-10h5L8 5H2zm8 0h6V5h-6zm9 0h5l3 15h-6z"/>
+   <path fill="#ed912c" d="M4 13h5v3H4zm4-2h3v5H8zm14 1h4v4h-4z"/>
+   <path fill="#8eae5e" d="M14 13h6v3h-6z"/>
+  </g>
+  <g id="lamp"><path fill="#4b3229" d="M0 0h2v38H0zM0 0h11v2H0zM8 1h1v6H8z"/><path fill="#c36d28" d="M5 6h7v9H5z"/><path fill="#ffdb7a" d="M6 7h5v6H6z"/><path fill="#fff0b6" d="M7 8h3v4H7z"/></g>
+  <g id="edge">
+   <path fill="#24292a" d="M0 17h20v10h11v9h15v11h18V36h19v-8h15v9h13v10h14v9h22v10h26v9h30v8h19v21H0z"/>
+   <use href="#pine" x="38" y="30"/><use href="#pine" x="58" y="37"/><use href="#pine" x="106" y="34"/><use href="#pine" x="121" y="46"/><use href="#pine" x="156" y="58"/>
+   <use href="#home" x="4" y="51"/><use href="#home" x="67" y="63"/><use href="#home" x="30" y="70"/>
+   <path fill="#11151a" d="M0 77h29v9h38v-4h45v3h34v5h33v6h25v5h20v3H0z"/>
+   <use href="#stall" x="2" y="77"/><use href="#stall" x="94" y="76"/><use href="#lamp" x="76" y="62"/>
+   <use href="#pine" x="140" y="60"/><use href="#pine" x="48" y="60"/>
+   <path fill="#121317" d="M0 98h110v2h54v4H0z"/>
+  </g>
+ </defs>
+ <use href="#edge"/><use href="#edge" transform="translate(600 6) scale(-1 1)"/>
+</svg>

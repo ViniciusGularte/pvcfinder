@@ -953,22 +953,6 @@
         text-shadow: 0 1px 0 rgba(0, 0, 0, 0.28);
       }
 
-      .hero-actions {
-        margin-top: 18px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 10px;
-        flex-wrap: wrap;
-      }
-
-      .hero-actions .mini-action {
-        min-height: 44px;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-      }
-
       .search-wrap {
         width: min(100%, 640px);
         position: relative;
@@ -3446,24 +3430,14 @@
         background: transparent; border: 0; color: #ffc273; cursor: pointer;
         font: inherit; padding: 0; text-decoration: underline; text-underline-offset: 3px;
       }
-      .feature-modal-panel:has(.quote-columns) { width: min(960px,100%); }
-      .quote-guide { margin: 0 0 14px; color: var(--text); line-height: 1.5; }
-      .quote-columns { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px; }
-      .quote-columns h3 { font-size: 17px; margin: 0 0 8px; color: #ffc273; }
-      .quote-row { display: flex; flex-wrap: wrap; gap: 5px 12px; justify-content: space-between;
-        padding: 12px 0; border-top: 1px solid var(--border); color: var(--text-bright);
-        overflow-wrap: anywhere; text-decoration: none; }
-      .quote-row b { color: var(--stock-ok); font-size: 14px; }
-      .quote-row span { width: 100%; color: var(--text); font-size: 14px; }
-      .quote-row:hover strong { text-decoration: underline; }
       @media (max-width: 768px) {
         .filter-bar.mobile-open .filter-groups { grid-template-columns: minmax(0,1fr); }
         .filter-groups .sort-chips { flex-wrap: wrap; }
         .filter-groups .sort-chips button { padding: 7px 10px; }
         .market-filters label { min-width: 0; }
-        .quote-columns { grid-template-columns: minmax(0,1fr); }
       }
     </style>
+    <link rel="stylesheet" href="/assets/market.css">
   </head>
   <body class="loading-locked">
     <div class="minecraft-backdrop" aria-hidden="true">
@@ -3513,6 +3487,7 @@
             <img class="brand-logo" src="/assets/pvc-logo.png" alt="PVC" />
             <span class="brand-separator">|</span>
             <span class="brand-label pixel-font">SHOP BROWSER</span>
+            <a class="mods-link" href="/mods">Mods ↗</a>
           </div>
 
           <div class="header-status">
@@ -3554,16 +3529,10 @@
 
       <main class="page-width">
         <section class="hero">
-          <h1 class="hero-title pixel-font">ITEM MARKET</h1>
+          <h1 class="hero-title pixel-font">Item <span>Market</span></h1>
           <p class="hero-subtitle">
-            Search items, compare prices, find sellers across PVC
+            Find the best trades across PVC
           </p>
-
-          <div class="hero-actions">
-            <a class="mini-action active pixel-font" href="/mods"
-              >INSTALL MODS</a
-            >
-          </div>
 
           <div class="search-wrap" id="searchWrap">
             <label class="sr-only" for="searchInput"
@@ -3588,7 +3557,7 @@
               type="search"
               autocomplete="off"
               spellcheck="false"
-              placeholder="Search items, shops, or sellers..."
+              placeholder="Search items, shops or sellers"
             />
             <button
               class="search-clear"
@@ -3607,11 +3576,11 @@
           </div>
 
           <div class="hero-stats" id="heroStats">
-            <span>🏪 <strong id="shopsStat">--</strong> shops</span>
+            <span><strong id="shopsStat">--</strong> shops</span>
             <span>·</span>
-            <span>📦 <strong id="itemsStat">--</strong> items</span>
+            <span><strong id="itemsStat">--</strong> items</span>
             <span>·</span>
-            <span>✅ <strong id="stockStat">--</strong> in stock</span>
+            <span><strong id="stockStat">--</strong> in stock</span>
           </div>
         </section>
 
@@ -3747,6 +3716,7 @@
                   </div>
                 </div>
               </div>
+              <details class="market-options"><summary>Price, stock &amp; more</summary>
               <div class="market-filters" id="marketFilters">
                 <label>Shop type
                   <select name="shopType">
@@ -3787,8 +3757,10 @@
                     <option value="20">20%+ below median</option>
                   </select>
                 </label>
-                <button type="button" id="resetMarket">Reset market filters</button>
+                <button type="button" id="resetMarket">Reset</button>
+                <button type="button" id="applyMarket">Show results</button>
               </div>
+              </details>
             </div>
           </div>
 
@@ -3894,7 +3866,7 @@
           "/pvc/data/shops-snapshot.json",
         ],
         historyUrls: ["/api/pvc/history", "/api/history"],
-        loadingDuration: 4000,
+        loadingDuration: 900,
         loadingPause: 240,
         searchDebounce: 150,
         fetchTimeout: 15000,
@@ -4258,6 +4230,11 @@
 
         refs.mobileFilterToggle.addEventListener("click", () => {
           state.mobileFiltersOpen = !state.mobileFiltersOpen;
+          if (state.mobileFiltersOpen) {
+            const top = refs.filterBar.getBoundingClientRect().top;
+            const header = document.querySelector(".site-header").offsetHeight;
+            if (top > header) window.scrollBy({ top: top - header, behavior: "instant" });
+          }
           syncMobileFilterUI();
         });
 
@@ -4265,6 +4242,11 @@
           if (control.type === "number" && control.valueAsNumber < 0) control.value = "";
           renderAll();
         }));
+        document.getElementById("applyMarket").addEventListener("click", () => {
+          document.querySelector(".market-options").open = false;
+          closeMobileFiltersIfNeeded();
+          refs.resultsMeta.scrollIntoView({ block: "nearest" });
+        });
         document.getElementById("resetMarket").addEventListener("click", () => {
           marketControls.forEach(control => control.value = "");
           renderAll();
@@ -4498,7 +4480,7 @@
           ) {
             const focusable = Array.from(
               refs.featureModal.querySelectorAll(
-                'button:not([disabled]), a[href], input:not([disabled]), [tabindex]:not([tabindex="-1"])',
+                'button:not([disabled]), summary, a[href], input:not([disabled]), [tabindex]:not([tabindex="-1"])',
               ),
             ).filter((element) => element.offsetParent !== null);
             if (!focusable.length) return;
@@ -4975,7 +4957,7 @@
         document.body.style.overflow = "hidden";
         window.requestAnimationFrame(() => {
           const closeButton = refs.featureModal.querySelector(
-            "[data-modal-close]",
+            "button[data-modal-close]",
           );
           if (closeButton) closeButton.focus();
         });
@@ -6741,6 +6723,7 @@
 
         const filtered = filterAndSortListings();
         state.filtered = filtered;
+        document.getElementById("applyMarket").textContent = "Show " + formatNumber(filtered.length) + " results";
         syncVisibleWindow(filtered);
         syncMobileFilterUI();
         renderResultsMeta(filtered);
@@ -6793,14 +6776,10 @@
         }
 
         const parts = [
-          "showing <strong>[" +
-            formatNumber(listings.length) +
-            "]</strong> results",
+          "<span><strong>" + formatNumber(listings.length) + "</strong> results</span>",
         ];
 
         if (tags.length) {
-          parts.push("·");
-          parts.push("filter & sort by:");
           parts.push(tags.join(""));
         }
 
@@ -7009,32 +6988,72 @@
           }
         }
 
-        function column(label, offers, direction) {
-          const best = [...offers.values()].sort((a, b) => direction * (a.price - b.price));
-          const rows = best.slice(0, 8).map(({ offer, price }) => {
+        function rankedOffers(offers, sell) {
+          const best = [...offers.values()].sort((a, b) => sell ? b.price - a.price : a.price - b.price);
+          if (!best.length) {
+            return '<p class="quote-empty">No comparable offers in stock for this trade.</p>';
+          }
+          const { offer, price } = best[0];
+          const shop = entry => entry.shopName === "Unnamed Shop"
+            ? entry.shopOwner : entry.shopName;
+          const mapLink = entry => '<a target="_blank" rel="noopener noreferrer" href="' +
+            escapeAttribute(entry.mapUrl) + '"';
+          const otherRows = best.slice(1).map(({ offer }) => {
             const give = offer.paymentParts.map(part => part.text).join(" + ");
             const receive = offer.resultAmount + " × " + offer.displayName;
-            return '<a class="quote-row" target="_blank" rel="noopener noreferrer" href="' +
-              escapeAttribute(offer.mapUrl) + '"><strong>' + escapeHtml(offer.shopName) +
-              ' ↗</strong><b>' + escapeHtml(formatPrice(price)) + '</b><span>' +
-              escapeHtml(offer.shopOwner + " · " + give + " → " + receive) + "</span></a>";
+            return mapLink(offer) + ' class="quote-row"><span><strong>' +
+              escapeHtml(shop(offer)) + '</strong><small>' +
+              escapeHtml(give + " → " + receive) + '</small></span>↗</a>';
           });
-          return '<section><h3>' + label + ' (' + best.length + ')</h3>' +
-            (rows.join("") || '<p>No comparable offers in stock.</p>') + "</section>";
+          const item = (type, text) => '<span class="quote-item">' +
+            buildItemTextureMarkup(type, "", "quote-icon") + escapeHtml(text) + '</span>';
+          const payments = offer.paymentParts.map(part => item(part.textureType, part.text)).join("");
+          const result = item(offer.resultType, offer.resultAmount + " × " + offer.displayName);
+          const stats = state.market.productStats[key];
+          const reference = stats?.count >= 3
+            ? "Player shops sell at a median of " + formatPrice(stats.median) + " per unit."
+            : "Too few player shops for a reliable median.";
+          return [
+            '<section class="quote-best">',
+            '<small>' + (sell ? "Best payout per item" : "Lowest price per item") + '</small>',
+            '<h3>' + escapeHtml(shop(offer)) + '</h3>',
+            shop(offer) !== offer.shopOwner ? '<span>' + escapeHtml(offer.shopOwner) + '</span>' : "",
+            '<div class="quote-trade"><div><small>You give</small>' + payments + '</div>',
+            '<span aria-hidden="true">→</span><div><small>You get</small>' + result + '</div></div>',
+            mapLink(offer) + ' class="quote-map">Open shop map ↗</a></section>',
+            otherRows.length ? '<details class="quote-more"><summary>Other shops</summary>' +
+              otherRows.join("") + '</details>' : "",
+            '<details class="quote-more"><summary>How prices compare</summary><p>',
+            sell ? "Best payout " : "Best price ", escapeHtml(formatPrice(price)),
+            " per unit. ", escapeHtml(reference),
+            '</p><p>We compare the best available trade from each owner across all shops. ',
+            'Currency estimates come from active player trades. Admin shops are excluded from the median.</p></details>',
+          ].join("");
         }
 
-        const stats = state.market.productStats[key];
-        const reference = stats?.count >= 3
-          ? "Median " + formatPrice(stats.median) + " per unit · " + stats.count + " player sellers"
-          : "Fewer than three player sellers with a known price";
+        const first = buying || (!sellers.size && buyers.size) ? "sell" : "buy";
         openFeatureModal({
-          kicker: "PRICE CHECK",
+          kicker: "COMPARE SHOPS",
           title,
-          subtitle: reference,
-          bodyHtml: '<p class="quote-guide">Best in-stock offer per owner across all shops. Prices are estimates per unit. Select a shop to open its map.</p>' +
-            '<div class="quote-columns">' + column("Buy from shops", sellers, 1) +
-            column("Sell to shops", buyers, -1) + "</div>" + buildAnalyticsPriceGuide(),
+          subtitle: "",
+          bodyHtml: '<div class="quote-view"><div class="quote-switch" role="group" aria-label="Trade direction">' +
+            '<button type="button" data-direction="buy">Buy item</button>' +
+            '<button type="button" data-direction="sell">Sell item</button></div>' +
+            '<div class="quote-body" aria-live="polite"></div></div>',
         });
+        const view = refs.featureModalBody.querySelector(".quote-view");
+        function select(direction) {
+          view.querySelectorAll("[data-direction]").forEach(button => {
+            button.setAttribute("aria-pressed", String(button.dataset.direction === direction));
+          });
+          view.querySelector(".quote-body").innerHTML = direction === "sell"
+            ? rankedOffers(buyers, true) : rankedOffers(sellers, false);
+        }
+        view.querySelector(".quote-switch").onclick = event => {
+          if (event.target.dataset.direction) select(event.target.dataset.direction);
+        };
+        refs.featureModalBody.scrollTop = 0;
+        select(first);
       }
 
       function unitQuote(listing) {
@@ -7049,10 +7068,10 @@
           const difference = percent === 0 ? "Near median" :
             percent + "% " + (delta < 0 ? "below" : "above") + " median";
           note = '<small class="' + (delta < 0 ? "below" : "") + '">' +
-            difference + " · " + listing.marketSampleCount + " sellers</small>";
+            difference + "</small>";
         }
-        return '<div class="unit-quote"><span>' + (source === "buy" ? "Payout " : "") +
-          escapeHtml(formatPrice(unitValue)) + " / " + label + "</span>" + note + compare + "</div>";
+        return '<div class="unit-quote"><div><span>' + (source === "buy" ? "Payout " : "") +
+          escapeHtml(formatPrice(unitValue)) + " / " + label + "</span>" + note + "</div>" + compare + "</div>";
       }
 
       function filterAndSortListings() {
@@ -7169,7 +7188,7 @@
           '<article class="' +
             cardClasses.join(" ") +
             '" style="--card-delay:' +
-            Math.min(index * 40, 500) +
+            Math.min(index * 24, 150) +
             'ms">',
           '  <div class="card-header">',
           '    <div class="card-header-main">',
@@ -7278,7 +7297,7 @@
 
         return [
           '<div class="stock-summary" title="Trade units remaining at this shop location.">',
-          '  <span class="stock-summary-piece">stock at this location</span>',
+          '  <span class="stock-summary-piece">' + (listing.stock ? "In stock" : "Sold out") + "</span>",
           '  <div class="stock-summary-main">' +
             '<span class="stock-summary-strong">' +
             escapeHtml(formatNumber(listing.sellerDisplayStock)) +
