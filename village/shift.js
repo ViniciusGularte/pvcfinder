@@ -107,7 +107,7 @@ function takeCard(id){
  if(!rec||ownsCard(id))return
  if(typeof sendLive==='function')return sendLive({type:'card',i:id})
  shift.carried.add(id);rec.mesh.visible=false
- cardSignal(id);tone(420,740,.085,.17)
+ cardSignal(id);playCardWhisper();tone(420,740,.085,.17)
  say('Card '+String(id+1).padStart(2,'0')+' · Deposit at the lodge PC')
 }
 function loseCards(){
@@ -273,7 +273,7 @@ function setupSkinPreview(){
    ctx.imageSmoothingEnabled=false
    for(const x of [8,40])ctx.drawImage(im,x,8,8,8,0,0,24,24)
    input.style.backgroundImage='url('+face.toDataURL()+')'
-   help.textContent='Skin loaded · Up to 10 players'
+   help.textContent='Skin loaded · Single player'
   },500)
  })
 }

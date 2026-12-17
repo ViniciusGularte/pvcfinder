@@ -4,44 +4,6 @@ const peers=new Map(),onlineParts=[]
 let ws,myId,boneNames,latest,lastMove=0,chatting=false,joints,chatTimer,playerCount=0
 station.online=false
 const sendLive=m=>{if(ws?.readyState===1&&myId)ws.send(JSON.stringify(m))}
-let whisperBuffer,lastWhisper=-Infinity
-async function prepareWhisper(){
- try{
-  const response=await fetch('whisper.mp3')
-  if(response.ok)whisperBuffer=await audio.decodeAudioData(await response.arrayBuffer())
- }catch{ /* The visual game and regular sounds remain available. */ }
-}
-function playCardWhisper(){
- if(!whisperBuffer||document.hidden||audio.state!=='running')return
- const t=audio.currentTime
- if(t-lastWhisper<2.5)return
- lastWhisper=t
- const source=audio.createBufferSource(),gain=audio.createGain()
- source.buffer=whisperBuffer
- gain.gain.value=.12
- source.connect(gain).connect(audio.destination)
- source.start()
-}
-const doorSounds=new Map()
-async function loadDoorSound(name){
- try{
-  const res=await fetch(name+'.mp3')
-  if(res.ok)doorSounds.set(name,await audio.decodeAudioData(await res.arrayBuffer()))
- }catch{ /* Door movement still works without audio. */ }
-}
-function playDoorSound(d){
- const steel=d.type==='bunker'
- const buffer=doorSounds.get((steel?'steel':'wood')+(d.open?'-open':'-close'))
- if(!buffer||document.hidden||audio.state!=='running')return
- const distance=Math.hypot(p.x-d.x,p.y,p.z-d.z)
- const range=steel?16:12
- if(distance>=range)return
- const source=audio.createBufferSource(),gain=audio.createGain()
- source.buffer=buffer
- gain.gain.value=.16*(1-distance/range)**2
- source.connect(gain).connect(audio.destination)
- source.start()
-}
 function joinVillage(nick){
  ws=new WebSocket(location.hostname==='pvcstorefinder.vercel.app'
    ? 'wss://api.theyasked.co/village/live'
@@ -59,11 +21,7 @@ function joinVillage(nick){
  ws.onmessage=ev=>{
   const m=JSON.parse(ev.data)
   if(m.type==='whisper'){if(m.kind==='card')playCardWhisper();return}
-  if(m.type==='hello'){if(audio){
-    prepareWhisper()
-    for(const name of ['wood-open','wood-close','steel-open','steel-close'])loadDoorSound(name)
-   }
-   mapAdmin=m.admin===true;myId=m.id;p.fromArray(m.pos);boneNames=m.bones;return}
+  if(m.type==='hello'){mapAdmin=m.admin===true;myId=m.id;p.fromArray(m.pos);boneNames=m.bones;return}
   if(m.type==='line'){chatLine(m);return}
   if(m.type==='teleported'){
    p.fromArray(m.pos);yaw=m.angle;pitch=0;sitting=null;shift.pose=0

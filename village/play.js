@@ -12,10 +12,50 @@ function tvSound(distance){
  }
  vol.gain.value=gain
 }
+let whisperBuffer,lastWhisper=-Infinity
+async function prepareWhisper(){
+ try{
+  const response=await fetch('whisper.mp3')
+  if(response.ok)whisperBuffer=await audio.decodeAudioData(await response.arrayBuffer())
+ }catch{ /* The visual game and regular sounds remain available. */ }
+}
+function playCardWhisper(){
+ if(!whisperBuffer||document.hidden||audio.state!=='running')return
+ const t=audio.currentTime
+ if(t-lastWhisper<2.5)return
+ lastWhisper=t
+ const source=audio.createBufferSource(),gain=audio.createGain()
+ source.buffer=whisperBuffer
+ gain.gain.value=.12
+ source.connect(gain).connect(audio.destination)
+ source.start()
+}
+const doorSounds=new Map()
+async function loadDoorSound(name){
+ try{
+  const res=await fetch(name+'.mp3')
+  if(res.ok)doorSounds.set(name,await audio.decodeAudioData(await res.arrayBuffer()))
+ }catch{ /* Door movement still works without audio. */ }
+}
+function playDoorSound(d){
+ const steel=d.type==='bunker'
+ const buffer=doorSounds.get((steel?'steel':'wood')+(d.open?'-open':'-close'))
+ if(!buffer||document.hidden||audio.state!=='running')return
+ const distance=Math.hypot(p.x-d.x,p.y,p.z-d.z)
+ const range=steel?16:12
+ if(distance>=range)return
+ const source=audio.createBufferSource(),gain=audio.createGain()
+ source.buffer=buffer
+ gain.gain.value=.16*(1-distance/range)**2
+ source.connect(gain).connect(audio.destination)
+ source.start()
+}
 function sound(){
  if(!audio&&window.AudioContext){
  audio=new AudioContext()
  loadSteps()
+ prepareWhisper()
+ for(const name of ['wood-open','wood-close','steel-open','steel-close'])loadDoorSound(name)
  const buf=audio.createBuffer(1,audio.sampleRate*3,audio.sampleRate),a=buf.getChannelData(0)
  let f=0;for(let i=0;i<a.length;i++){f=.987*f+.013*(Math.random()*2-1);a[i]=f*2}
  tvBuffer=buf

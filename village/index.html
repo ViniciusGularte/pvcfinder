@@ -34,16 +34,12 @@ function revealVillage(){
 }
 </script>
 <canvas id="game"></canvas><div id="shade"></div>
-<div id="endSession" hidden><h2 id="exitReason"></h2><button onclick="location.reload()">Back to menu</button></div>
-<div id="hud" hidden><div id="chatLog" aria-live="polite"></div>
-<button id="chatToggle" onclick="openChat()">Chat　T　·　<span id="count">…</span></button>
-<form id="chatPanel" hidden><input id="chatText" placeholder="Message the village" maxlength="160" autocomplete="off"><button>Send</button><button type="button" onclick="closeChat()">×</button></form><div id="danger"></div><div id="loc"></div><div id="cross"></div><div id="hint"></div><div id="toast"></div><div id="help" aria-label="Keyboard shortcuts">
+<div id="hud"><div id="danger"></div><div id="loc"></div><div id="cross"></div><div id="hint"></div><div id="toast"></div><div id="help" aria-label="Keyboard shortcuts">
  <span id="sprintKey"><kbd>Shift</kbd>Sprint</span>
  <span><kbd>F</kbd>Use</span>
  <span><kbd>E</kbd>Light</span>
  <span><kbd>G</kbd>Emotes</span>
  <span><kbd>M</kbd>Map</span>
- <span><kbd>T</kbd>Chat</span>
 </div>
 <div id="mobile">
  <div id="stick"><i></i></div>
@@ -74,8 +70,8 @@ function revealVillage(){
 <div class="mist"></div><div class="grain"></div>
 <section id="intro">
 <h1>PVC Village</h1>
-<input id="nick" maxlength="16" placeholder="Minecraft nickname" aria-label="Minecraft nickname" autocomplete="off" spellcheck="false"><small id="nickHelp">Online · Up to 10 players · Minecraft Java</small><button id="start">Enter Village</button>
-<div id="keys"><b>WASD</b> Move　 <b>Shift</b> Sprint　 <b>F</b> Use<br><b>E</b> Flashlight　 <b>M</b> Map　 <b>G</b> Emotes　 <b>T</b> Chat</div>
+<input id="nick" maxlength="16" placeholder="Minecraft nickname" aria-label="Minecraft nickname" autocomplete="off" spellcheck="false"><small id="nickHelp">Single player · Minecraft Java</small><button id="start">Enter Village</button>
+<div id="keys"><b>WASD</b> Move　 <b>Shift</b> Sprint　 <b>F</b> Use<br><b>E</b> Flashlight　 <b>M</b> Map　 <b>G</b> Emotes</div>
 <div id="touchInfo">Move with the stick · Swipe to look<br>Run to sprint · Use to interact · ☺ for emotes</div>
 <button id="music" type="button">♫　Play music</button>
 </section>
@@ -110,5 +106,5 @@ function revealVillage(){
 <footer>Orwell takes carried cards. Saved cards last until you leave this session.</footer>
 </section></div>
 <div id="caught" hidden><div><h2>Orwell got you</h2><small id="loss">Returning to the lodge</small></div></div>
-<script defer src="three.min.js"></script><script defer src="software.js"></script><script defer src="world.js?signs=1"></script><script defer src="portrait.js"></script><script defer src="interior.js"></script><script defer src="assets.js"></script><script defer src="night.js?heard=2"></script><script defer src="village.js?doors=1"></script><script defer src="shift.js?cards=3"></script><script defer src="roadside.js"></script><script defer src="merlin.js?near=1"></script><script defer src="radio.js"></script><script defer src="play.js?stride=1"></script><script defer src="online.js?doors=1"></script><script defer src="nerchius.js"></script>
+<script defer src="three.min.js"></script><script defer src="software.js"></script><script defer src="world.js?signs=1"></script><script defer src="portrait.js"></script><script defer src="interior.js"></script><script defer src="assets.js"></script><script defer src="night.js?heard=2"></script><script defer src="village.js?solo=1"></script><script defer src="shift.js?solo=1"></script><script defer src="roadside.js"></script><script defer src="merlin.js?near=1"></script><script defer src="radio.js?solo=1"></script><script defer src="play.js?solo=1"></script><script defer src="nerchius.js"></script>
 </html>

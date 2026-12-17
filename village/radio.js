@@ -3,7 +3,7 @@ const receiver=new Audio(theme.src)
 receiver.loop=true
 receiver.volume=0
 const station={start:0,offset:0,next:0,check:0,writing:false,serial:0,
- online:typeof location!=='undefined'&&/^https?:$/.test(location.protocol)}
+ online:false}
 function radioVolume(distance){
  return .16*Math.max(0,1-Math.max(0,distance-1)/15)**2
 }
